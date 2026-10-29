@@ -4,9 +4,9 @@ select plan(28);
 
 select is(
   (select count(*) from public.menu_items
-   where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost is null),
+   where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost = 3),
   6::bigint,
-  'all sets earn three coins and are not redemption rewards'
+  'all sets earn three coins and cost three coins to redeem'
 );
 select is(
   (select count(*) from public.menu_items

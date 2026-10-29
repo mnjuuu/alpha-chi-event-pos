@@ -1,7 +1,7 @@
 begin;
 select plan(28);
 
-select is((select count(*) from public.menu_items where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost is null), 6::bigint, 'all six set menus earn three coins and are not redemption rewards');
+select is((select count(*) from public.menu_items where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost = 3), 6::bigint, 'all six set menus earn three coins and cost three coins to redeem');
 select is((select count(*) from public.menu_items where category <> 'SET' and coin_redeem_cost is not null), 7::bigint, 'non-set redemption policies are unchanged');
 select ok(not has_function_privilege('authenticated', 'public.redeem_coins_with_options(uuid,uuid,smallint,jsonb,uuid,text)', 'execute'), 'authenticated clients cannot call option redemption directly');
 
