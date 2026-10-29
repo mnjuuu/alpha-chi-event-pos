@@ -19,6 +19,7 @@
     "demo:start": "node scripts/local-demo-start.mjs",
     "preview:export": "node scripts/create-preview-source.mjs",
     "preview:provision": "node scripts/provision-preview-identities.mjs",
+    "operating:staff:provision": "node scripts/provision-operating-staff.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset"
