@@ -30,12 +30,14 @@ portal, and Supabase projects.
 - Server-authoritative order creation: menu names and prices are snapshotted in
   the database instead of trusted from the browser
 - Idempotent order and fulfillment commands, additional orders, request notes,
-  and cancellation with a required reason
+  and atomic menu-level multi/whole/partial-quantity cancellation with six
+  fixed reasons and an append-only staff audit trail
 - Partial fulfillment tracking, including independent set-component fulfillment
   without adding component prices to revenue
-- Expected coin display for general tables; meeting tables never accrue coins
-- Fulfilled-order cancellation is blocked until its operating policy is
-  confirmed
+- Expected coin display for general tables; all fully fulfilled A–F sets earn
+  three coins, while meeting tables never accrue coins
+- Fulfilled, benefit-linked, coin-ledger-linked, checkout-pending, and paid-item
+  cancellation is blocked for an administrator correction workflow
 - Append-only coin ledger with fulfillment-based issuance, zero-charge reward
   orders, five/seven/fifteen-coin redemption rules, and reason-required manual
   adjustments; general-table balances may be negative
@@ -82,8 +84,9 @@ portal, and Supabase projects.
   session, preserving the original payment and linking its replacement
 - Administrator CSV exports for orders, payments, benefits and coins, meetings,
   and separated settlement data with spreadsheet-formula injection protection
-- Full phase 7 regression: 55 Vitest tests, 324 pgTAP assertions, TypeScript,
-  production build, scoped DB lint/advisors, and local administrator browser flow
+- Latest final-event regression: 60 Vitest tests, 385 pgTAP assertions in an
+  isolated rebuilt database, TypeScript, production build, scoped DB
+  lint/advisors, and Chromium order/partial-cancellation flow at 320/390/430px
 
 Payment voids for sessions with later table activity and for meeting payments,
 and final meeting/deposit/included-menu settlement rules remain intentionally
@@ -132,8 +135,9 @@ Before linking or applying migrations to a hosted Supabase project:
    preview/test project before production. Do not reuse `supabase/seed.sql`.
 7. Run database tests and Advisors again against the intended target.
 
-No hosted Supabase project or Vercel project is linked by this repository yet.
-The tracked `supabase/seed.sql` contains the confirmed event staff roster and
-credential-verifier material, so it must not be used as a Preview/demo seed or
-uploaded to a new remote environment. See
-`docs/PREVIEW_DEPLOYMENT_READINESS.md` before any remote link or deployment.
+This sanitized repository is linked only to the dedicated Seoul Supabase project
+`ihmrjedgnzwnwgclhnfx`; 15 base migrations are applied and the two latest
+migrations remain pending explicit approval. It contains only
+`supabase/seed.preview.sql`, never the operating staff Seed or original Git
+history. See `docs/PROJECT_HANDOFF.md` and `docs/FINAL_EVENT_READINESS.md`
+before any remote change or deployment.
