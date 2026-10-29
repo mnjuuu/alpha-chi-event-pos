@@ -16,6 +16,33 @@ export type FulfillmentInput = {
   idempotencyKey: string;
 };
 
+export const CANCELLATION_REASON_CODES = [
+  "WRONG_MENU",
+  "ACCIDENTAL_ADD",
+  "DUPLICATE_ORDER",
+  "CUSTOMER_REQUEST",
+  "SOLD_OUT",
+  "OTHER",
+] as const;
+
+export type CancellationReasonCode = (typeof CANCELLATION_REASON_CODES)[number];
+
+export type CancelOrderItemsInput = {
+  tableSessionId: string;
+  items: { orderItemId: string; quantity: number }[];
+  reasonCode: CancellationReasonCode;
+  reasonDetail: string | null;
+  idempotencyKey: string;
+};
+
+export function toPlaceOrderRpcItems(items: PlaceOrderInput["items"]) {
+  return items.map((item) => ({
+    menu_item_id: item.menuItemId,
+    quantity: item.quantity,
+    ...(item.options ? { options: item.options } : {}),
+  }));
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -57,6 +84,35 @@ export function parseCancellationReason(value: unknown): string | null {
   if (!isObject(value) || typeof value.reason !== "string") return null;
   const reason = value.reason.trim();
   return reason.length >= 2 && reason.length <= 200 ? reason : null;
+}
+
+export function parseCancelOrderItemsInput(value: unknown): CancelOrderItemsInput | null {
+  if (!isObject(value) || !isUuid(value.tableSessionId) || !isIdempotencyKey(value.idempotencyKey)) return null;
+  if (!CANCELLATION_REASON_CODES.includes(value.reasonCode as CancellationReasonCode)) return null;
+  if (!Array.isArray(value.items) || value.items.length < 1 || value.items.length > 50) return null;
+
+  const items: CancelOrderItemsInput["items"] = [];
+  const seen = new Set<string>();
+  for (const item of value.items) {
+    if (!isObject(item) || !isUuid(item.orderItemId) || !Number.isInteger(item.quantity)) return null;
+    const quantity = Number(item.quantity);
+    if (quantity < 1 || quantity > 99 || seen.has(item.orderItemId)) return null;
+    seen.add(item.orderItemId);
+    items.push({ orderItemId: item.orderItemId, quantity });
+  }
+
+  if (value.reasonDetail !== null && value.reasonDetail !== undefined && typeof value.reasonDetail !== "string") return null;
+  const reasonDetail = typeof value.reasonDetail === "string" ? value.reasonDetail.trim() : null;
+  if (reasonDetail && (reasonDetail.length < 2 || reasonDetail.length > 200)) return null;
+  if (value.reasonCode === "OTHER" && !reasonDetail) return null;
+
+  return {
+    tableSessionId: value.tableSessionId,
+    items,
+    reasonCode: value.reasonCode as CancellationReasonCode,
+    reasonDetail: reasonDetail || null,
+    idempotencyKey: value.idempotencyKey,
+  };
 }
 
 export function parseFulfillmentInput(value: unknown): FulfillmentInput | null {

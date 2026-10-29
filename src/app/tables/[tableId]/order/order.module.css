@@ -10,6 +10,8 @@
 .header,
 .workspace,
 .history,
+.cancellationPanel,
+.cancellationHistory,
 .lockedNotice,
 .actionMessage {
   width: min(1180px, 100%);
@@ -93,14 +95,18 @@
 
 .menuSection,
 .cart,
-.history {
+.history,
+.cancellationPanel,
+.cancellationHistory {
   border: 1px solid #3d3733;
   border-radius: 18px;
   background: #181614;
 }
 
 .menuSection,
-.history {
+.history,
+.cancellationPanel,
+.cancellationHistory {
   padding: clamp(16px, 3vw, 24px);
 }
 
@@ -137,7 +143,8 @@
 
 .searchLabel,
 .notesLabel,
-.cancelBox label {
+.cancelBox label,
+.cancellationForm label {
   display: grid;
   gap: 6px;
   color: #c8bdb3;
@@ -147,7 +154,9 @@
 
 .searchLabel input,
 .notesLabel textarea,
-.cancelBox input {
+.cancelBox input,
+.cancellationForm input,
+.cancellationForm select {
   box-sizing: border-box;
   width: 100%;
   border: 1px solid #514944;
@@ -158,7 +167,9 @@
 }
 
 .searchLabel input,
-.cancelBox input {
+.cancelBox input,
+.cancellationForm input,
+.cancellationForm select {
   min-height: 40px;
   padding: 0 11px;
 }
@@ -354,6 +365,150 @@
   margin-top: 16px;
 }
 
+.cancellationPanel,
+.cancellationHistory {
+  box-sizing: border-box;
+  margin-top: 16px;
+}
+
+.cancellationHint {
+  margin: 0 0 14px;
+  color: #c8bdb3;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.cancellationToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cancellationToolbar button,
+.cancellationConfirm button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #66524a;
+  border-radius: 9px;
+  background: #302a26;
+  color: #fff;
+  cursor: pointer;
+}
+
+.cancellationToolbar button:disabled,
+.cancellationConfirm button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cancellationSelectionList,
+.cancellationHistory ul {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+}
+
+.cancellationSelectionList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #39332f;
+}
+
+.cancellationSelectionList span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cancellationForm {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(220px, auto);
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cancellationConfirm {
+  display: grid;
+  gap: 7px;
+}
+
+.cancellationConfirm span {
+  color: #c8bdb3;
+  font-size: 12px;
+}
+
+.cancellationConfirm strong {
+  color: #ffb7b7;
+}
+
+.cancellationConfirm button {
+  border-color: #8b4747;
+  background: #4a2929;
+  color: #ffd1d1;
+  font-weight: 900;
+}
+
+.orderItemRow {
+  align-items: flex-start;
+}
+
+.cancelItemChoice {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.cancelItemChoice input {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  accent-color: #df7048;
+}
+
+.orderItemAmount {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.orderItemAmount label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #c8bdb3;
+  font-size: 11px;
+}
+
+.orderItemAmount select {
+  min-width: 56px;
+  min-height: 36px;
+  border: 1px solid #514944;
+  border-radius: 8px;
+  background: #2b2724;
+  color: #fff;
+}
+
+.cancellationHistory li {
+  display: grid;
+  gap: 5px;
+  padding: 12px 0;
+  border-bottom: 1px solid #39332f;
+}
+
+.cancellationHistory li:last-child {
+  border-bottom: 0;
+}
+
+.cancellationHistory span,
+.cancellationHistory small {
+  color: #c8bdb3;
+  overflow-wrap: anywhere;
+}
+
 .coinPanel { box-sizing: border-box; width: min(1180px, 100%); margin-inline: auto; }
 .coinSummary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .coinSummary div { padding: 12px; border-radius: 10px; background: #211e1c; }
@@ -475,6 +630,8 @@
   }
 
   .coinActions { grid-template-columns: 1fr; }
+  .cancellationForm { grid-template-columns: 1fr 1fr; }
+  .cancellationConfirm { grid-column: 1 / -1; }
 }
 
 @media (max-width: 500px) {
@@ -513,6 +670,13 @@
   .orderList {
     grid-template-columns: 1fr;
   }
+
+  .cancellationForm { grid-template-columns: 1fr; }
+  .cancellationConfirm { grid-column: auto; }
+  .cancellationConfirm button { width: 100%; }
+  .orderItemRow { flex-direction: column; }
+  .orderItemAmount { width: 100%; grid-template-columns: 1fr auto; align-items: center; justify-items: stretch; }
+  .orderItemAmount label { justify-content: flex-end; }
 
   .cancelBox:has(label) {
     grid-template-columns: 1fr;

@@ -82,6 +82,15 @@ export type OrderRecord = {
   items: OrderItem[];
 };
 
+export type OrderItemCancellationRecord = {
+  id: string;
+  reasonCode: string;
+  reasonDetail: string | null;
+  cancelledBy: string;
+  createdAt: string;
+  items: { orderItemId: string; quantity: number }[];
+};
+
 export type FulfillmentLine = {
   key: string;
   orderItemId: string;

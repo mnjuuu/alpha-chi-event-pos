@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { ItemFulfillment, MenuItem, MenuSetComponent, OrderItem, OrderRecord } from "./model";
+import type { ItemFulfillment, MenuItem, MenuSetComponent, OrderItem, OrderItemCancellationRecord, OrderRecord } from "./model";
 import type { SetMenuOptionSnapshot } from "./options";
 
 type MenuRow = {
@@ -52,12 +52,13 @@ type OrderRow = {
 export type OrderWorkspaceData = {
   menuItems: MenuItem[];
   orders: OrderRecord[];
+  cancellations: OrderItemCancellationRecord[];
   coinBalance: number;
 };
 
 export async function getOrderWorkspaceData(tableSessionId: string): Promise<OrderWorkspaceData> {
   const supabase = await createServerSupabaseClient();
-  const [menuResult, componentResult, orderResult, coinResult] = await Promise.all([
+  const [menuResult, componentResult, orderResult, coinResult, cancellationResult] = await Promise.all([
     supabase
       .from("menu_items")
       .select("id, sku, name, category, price, coin_earn_per_unit, coin_redeem_cost")
@@ -77,12 +78,18 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
       .eq("table_session_id", tableSessionId)
       .order("created_at", { ascending: false }),
     supabase.from("coin_transactions").select("delta, order_item_id, item_quantity, transaction_type").eq("table_session_id", tableSessionId),
+    supabase
+      .from("order_item_cancellation_batches")
+      .select("id, reason_code, reason_detail, created_at, cancelled_by:staff!order_item_cancellation_batches_cancelled_by_staff_id_fkey(display_name), order_item_cancellations(order_item_id, quantity)")
+      .eq("table_session_id", tableSessionId)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (menuResult.error) throw new Error(`Failed to load menu: ${menuResult.error.message}`);
   if (componentResult.error) throw new Error(`Failed to load set components: ${componentResult.error.message}`);
   if (orderResult.error) throw new Error(`Failed to load orders: ${orderResult.error.message}`);
   if (coinResult.error) throw new Error(`Failed to load coins: ${coinResult.error.message}`);
+  if (cancellationResult.error) throw new Error(`Failed to load item cancellations: ${cancellationResult.error.message}`);
 
   const menuRows = menuResult.data as MenuRow[];
   const menuNameById = new Map(menuRows.map((menu) => [menu.id, menu.name]));
@@ -140,5 +147,20 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
     })),
   }));
 
-  return { menuItems, orders, coinBalance: (coinResult.data ?? []).reduce((sum, entry) => sum + entry.delta, 0) };
+  const cancellations: OrderItemCancellationRecord[] = (cancellationResult.data ?? []).map((batch) => {
+    const actor = Array.isArray(batch.cancelled_by) ? batch.cancelled_by[0] : batch.cancelled_by;
+    return {
+      id: batch.id,
+      reasonCode: batch.reason_code,
+      reasonDetail: batch.reason_detail,
+      cancelledBy: actor?.display_name ?? "직원",
+      createdAt: batch.created_at,
+      items: (batch.order_item_cancellations ?? []).map((item) => ({
+        orderItemId: item.order_item_id,
+        quantity: item.quantity,
+      })),
+    };
+  });
+
+  return { menuItems, orders, cancellations, coinBalance: (coinResult.data ?? []).reduce((sum, entry) => sum + entry.delta, 0) };
 }

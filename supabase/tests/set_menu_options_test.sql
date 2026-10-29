@@ -1,7 +1,7 @@
 begin;
 select plan(28);
 
-select is((select count(*) from public.menu_items where category = 'SET' and coin_redeem_cost = 3), 6::bigint, 'all six set menus cost three coins');
+select is((select count(*) from public.menu_items where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost is null), 6::bigint, 'all six set menus earn three coins and are not redemption rewards');
 select is((select count(*) from public.menu_items where category <> 'SET' and coin_redeem_cost is not null), 7::bigint, 'non-set redemption policies are unchanged');
 select ok(not has_function_privilege('authenticated', 'public.redeem_coins_with_options(uuid,uuid,smallint,jsonb,uuid,text)', 'execute'), 'authenticated clients cannot call option redemption directly');
 
@@ -78,30 +78,43 @@ select throws_ok(
   '22023', 'menu item is not a component of this set', 'unselected F dessert cannot be fulfilled'
 );
 
+select is((select coin_earn_per_unit_snapshot from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'), 3::smallint, 'new set order snapshots three earned coins');
 select throws_ok(
-  $$ select * from public.redeem_coins('e2000000-0000-4000-8000-000000000001'::uuid, '20000000-0000-4000-8000-000000000023'::uuid, 1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-redeem-missing') $$,
-  '22023', 'SET-A chicken flavor is required', 'legacy redemption rejects missing A options'
+  $$ select * from public.record_coin_issue(
+    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
+    1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-early'
+  ) $$,
+  '22023', 'coin issue exceeds fulfilled quantity', 'set coins cannot be issued before every component is fulfilled'
 );
 select results_eq(
-  $$ select coin_delta from public.redeem_coins_with_options(
-    'e2000000-0000-4000-8000-000000000001'::uuid, '20000000-0000-4000-8000-000000000023'::uuid, 1::smallint,
-    '{"chickenFlavor":"SOY"}'::jsonb, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-redeem-a'
+  $$ select required_quantity from public.record_order_item_fulfillment(
+    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
+    '20000000-0000-4000-8000-000000000010'::uuid, 1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-chicken-done'
   ) $$,
-  array[-3], 'A set redemption costs three coins even with insufficient balance'
+  array[1], 'A set chicken component can be fulfilled'
 );
 select results_eq(
-  $$ select was_recorded from public.redeem_coins_with_options(
-    'e2000000-0000-4000-8000-000000000001'::uuid, '20000000-0000-4000-8000-000000000023'::uuid, 1::smallint,
-    '{"chickenFlavor":"SOY"}'::jsonb, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-redeem-a'
+  $$ select required_quantity from public.record_order_item_fulfillment(
+    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
+    '20000000-0000-4000-8000-000000000012'::uuid, 1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-fries-done'
   ) $$,
-  array[false], 'duplicate set redemption is idempotent'
+  array[1], 'A set side component can be fulfilled'
 );
-select is((select count(*) from public.coin_transactions where idempotency_key = 'setopt-redeem-a'), 1::bigint, 'duplicate redemption creates one ledger row');
-select is((select coin_redeem_cost_snapshot from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-redeem-a'), 3::smallint, 'set redemption cost is snapshotted');
-select is((select option_snapshot ->> 'chickenFlavorLabel' from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-redeem-a'), '간장', 'coin redemption preserves A flavor');
-
-update public.menu_items set coin_redeem_cost = 4 where sku = 'SET-A';
-select is((select coin_redeem_cost_snapshot from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-redeem-a'), 3::smallint, 'past redemption snapshot is not changed by later policy edits');
+select results_eq(
+  $$ select coin_delta from public.record_coin_issue(
+    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
+    1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-complete'
+  ) $$,
+  array[3], 'fully fulfilled set issues three coins'
+);
+select results_eq(
+  $$ select was_recorded from public.record_coin_issue(
+    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
+    1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-complete'
+  ) $$,
+  array[false], 'duplicate set coin issue is idempotent'
+);
+select is((select count(*) from public.coin_transactions where idempotency_key = 'setopt-a-issue-complete'), 1::bigint, 'duplicate set coin issue creates one ledger row');
 select results_eq(
   $$ select was_created from public.place_order('e2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '[{"menu_item_id":"20000000-0000-4000-8000-000000000001","quantity":1}]', null, 'setopt-normal-food') $$,
   array[true], 'ordinary menu orders remain valid without options'

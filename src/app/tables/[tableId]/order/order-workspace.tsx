@@ -10,8 +10,10 @@ import {
   orderTotalLabel,
   type MenuCategoryFilter,
   type MenuItem,
+  type OrderItemCancellationRecord,
   type OrderRecord,
 } from "@/lib/orders/model";
+import type { CancellationReasonCode } from "@/lib/orders/input";
 import { formatWon, type TableKind } from "@/lib/tables/model";
 import { optionSelectionComplete, optionSnapshotLabel, type SetMenuOptions } from "@/lib/orders/options";
 import { SetOptionFields } from "./set-option-fields";
@@ -25,6 +27,16 @@ type WorkspaceProps = {
   canMutate: boolean;
   menuItems: MenuItem[];
   orders: OrderRecord[];
+  cancellations: OrderItemCancellationRecord[];
+};
+
+const CANCELLATION_REASON_LABELS: Record<CancellationReasonCode, string> = {
+  WRONG_MENU: "다른 메뉴를 잘못 선택함",
+  ACCIDENTAL_ADD: "실수로 주문에 추가함",
+  DUPLICATE_ORDER: "동일 메뉴가 중복 주문됨",
+  CUSTOMER_REQUEST: "고객 요청으로 주문 변경 또는 취소",
+  SOLD_OUT: "메뉴 품절 또는 제공 불가",
+  OTHER: "기타",
 };
 
 type MenuCardProps = {
@@ -80,6 +92,7 @@ export function OrderWorkspace({
   canMutate,
   menuItems,
   orders,
+  cancellations,
 }: WorkspaceProps) {
   const router = useRouter();
   const [category, setCategory] = useState<MenuCategoryFilter>("ALL");
@@ -89,8 +102,11 @@ export function OrderWorkspace({
   const [notes, setNotes] = useState("");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const [cancelReasons, setCancelReasons] = useState<Record<string, string>>({});
+  const [cancelSelections, setCancelSelections] = useState<Record<string, number>>({});
+  const [cancellationReason, setCancellationReason] = useState<CancellationReasonCode | "">("");
+  const [cancellationDetail, setCancellationDetail] = useState("");
   const orderRetryKey = useRef<string | null>(null);
+  const cancellationRetryKey = useRef<string | null>(null);
   const fulfillmentRetryKeys = useRef(new Map<string, string>());
 
   const normalizedQuery = query.trim().toLocaleLowerCase("ko-KR");
@@ -110,6 +126,16 @@ export function OrderWorkspace({
       ? 0
       : cartRows.reduce((sum, row) => sum + row.menu.coinEarnPerUnit * row.quantity, 0);
   const hasMissingOptions = cartRows.some(({ menu, options }) => !optionSelectionComplete(menu.sku, options));
+  const cancellableItems = orders.flatMap((order) => order.status === "CONFIRMED" ? order.items.filter((item) =>
+    item.itemType === "PAID" && item.quantity > item.cancelledQuantity && item.fulfillments.length === 0 && item.issuedCoinQuantity === 0,
+  ) : []);
+  const cancellableItemById = new Map(cancellableItems.map((item) => [item.id, item]));
+  const selectedCancellationRows = Object.entries(cancelSelections).flatMap(([orderItemId, quantity]) => {
+    const item = cancellableItemById.get(orderItemId);
+    return item && quantity > 0 ? [{ item, quantity }] : [];
+  });
+  const cancellationAmount = selectedCancellationRows.reduce((sum, row) => sum + row.item.unitPrice * row.quantity, 0);
+  const itemNameById = new Map(orders.flatMap((order) => order.items.map((item) => [item.id, item.name] as const)));
 
   function changeQuantity(menuId: string, delta: number) {
     orderRetryKey.current = null;
@@ -171,27 +197,58 @@ export function OrderWorkspace({
     }
   }
 
-  async function cancelExistingOrder(orderId: string) {
-    const reason = cancelReasons[orderId]?.trim();
-    if (!canMutate || !reason || reason.length < 2 || pendingAction) return;
-    setPendingAction(`cancel:${orderId}`);
+  function setCancellationQuantity(orderItemId: string, quantity: number) {
+    cancellationRetryKey.current = null;
+    const item = cancellableItemById.get(orderItemId);
+    if (!item) return;
+    const maximum = item.quantity - item.cancelledQuantity;
+    setCancelSelections((current) => {
+      if (quantity < 1) {
+        const { [orderItemId]: _removed, ...remaining } = current;
+        return remaining;
+      }
+      return { ...current, [orderItemId]: Math.min(maximum, quantity) };
+    });
+  }
+
+  function selectAllCancellableItems() {
+    cancellationRetryKey.current = null;
+    setCancelSelections(Object.fromEntries(cancellableItems.map((item) => [item.id, item.quantity - item.cancelledQuantity])));
+  }
+
+  async function submitItemCancellation() {
+    if (!canMutate || !cancellationReason || selectedCancellationRows.length === 0 || pendingAction) return;
+    if (cancellationReason === "OTHER" && cancellationDetail.trim().length < 2) return;
+    const retryKey = cancellationRetryKey.current ?? crypto.randomUUID();
+    cancellationRetryKey.current = retryKey;
+    setPendingAction("cancel-items");
     setMessage("");
 
     try {
-      const response = await fetch(`/api/orders/${orderId}/cancel`, {
+      const response = await fetch("/api/orders/items/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({
+          tableSessionId,
+          items: selectedCancellationRows.map(({ item, quantity }) => ({ orderItemId: item.id, quantity })),
+          reasonCode: cancellationReason,
+          reasonDetail: cancellationReason === "OTHER" ? cancellationDetail : null,
+          idempotencyKey: retryKey,
+        }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setMessage(result.error ?? "주문을 취소하지 못했습니다.");
+        setMessage(result.error ?? "메뉴를 취소하지 못했습니다.");
         return;
       }
-      setMessage("주문이 취소되었습니다.");
+      cancellationRetryKey.current = null;
+      setCancelSelections({});
+      setCancellationReason("");
+      setCancellationDetail("");
+      setMessage("선택한 메뉴 수량을 취소했습니다.");
       router.refresh();
     } catch {
-      setMessage("네트워크 연결을 확인해 주세요.");
+      setMessage("네트워크 연결을 확인한 뒤 같은 취소 요청을 다시 전송해 주세요.");
     } finally {
       setPendingAction(null);
     }
@@ -328,6 +385,44 @@ export function OrderWorkspace({
 
       {message ? <p className={styles.actionMessage} role="status">{message}</p> : null}
 
+      <section className={styles.cancellationPanel} aria-labelledby="item-cancellation-title">
+        <div className={styles.sectionTitle}>
+          <div>
+            <p className={styles.eyebrow}>실수 정정</p>
+            <h2 id="item-cancellation-title">메뉴별 수량 취소</h2>
+          </div>
+          <span>{selectedCancellationRows.length}개 메뉴 선택</span>
+        </div>
+        <p className={styles.cancellationHint}>아직 제공되지 않은 유료 메뉴만 직원이 취소할 수 있습니다. 제공·코인·혜택 이력이 있거나 결제 대기/완료 상태면 관리자 정정이 필요합니다.</p>
+        <div className={styles.cancellationToolbar}>
+          <button type="button" onClick={selectAllCancellableItems} disabled={!canMutate || cancellableItems.length === 0 || pendingAction !== null}>취소 가능 전체 선택</button>
+          <button type="button" onClick={() => { cancellationRetryKey.current = null; setCancelSelections({}); }} disabled={selectedCancellationRows.length === 0 || pendingAction !== null}>선택 해제</button>
+        </div>
+        {selectedCancellationRows.length > 0 ? (
+          <ul className={styles.cancellationSelectionList}>
+            {selectedCancellationRows.map(({ item, quantity }) => (
+              <li key={item.id}><span>{item.name} × {quantity}</span><strong>-{formatWon(item.unitPrice * quantity)}</strong></li>
+            ))}
+          </ul>
+        ) : <p className={styles.emptyState}>아래 주문 내역에서 취소할 메뉴를 선택하세요.</p>}
+        <div className={styles.cancellationForm}>
+          <label>
+            취소 사유
+            <select value={cancellationReason} required onChange={(event) => { cancellationRetryKey.current = null; setCancellationReason(event.target.value as CancellationReasonCode | ""); if (event.target.value !== "OTHER") setCancellationDetail(""); }}>
+              <option value="">사유 선택</option>
+              {Object.entries(CANCELLATION_REASON_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {cancellationReason === "OTHER" ? <label>기타 상세 사유<input value={cancellationDetail} minLength={2} maxLength={200} onChange={(event) => { cancellationRetryKey.current = null; setCancellationDetail(event.target.value); }} placeholder="2자 이상 입력" /></label> : null}
+          <div className={styles.cancellationConfirm}>
+            <span>취소 후 차감 금액 <strong>{formatWon(cancellationAmount)}</strong></span>
+            <button type="button" onClick={submitItemCancellation} disabled={!canMutate || selectedCancellationRows.length === 0 || !cancellationReason || (cancellationReason === "OTHER" && cancellationDetail.trim().length < 2) || pendingAction !== null}>
+              {pendingAction === "cancel-items" ? "취소 처리 중…" : "선택 메뉴 취소"}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section className={styles.history} aria-labelledby="history-title">
         <div className={styles.sectionTitle}>
           <div>
@@ -343,8 +438,6 @@ export function OrderWorkspace({
           <div className={styles.orderList}>
             {orders.map((order) => {
               const fulfillmentLines = buildFulfillmentLines(order, menuItems);
-              const hasFulfillment = fulfillmentLines.some((line) => line.fulfilled > 0);
-              const isMeetingIncluded = order.items.some((item) => item.itemType === "MEETING_INCLUDED");
               return (
                 <article
                   className={`${styles.orderCard} ${order.status === "CANCELLED" ? styles.cancelledOrder : ""}`}
@@ -358,12 +451,40 @@ export function OrderWorkspace({
                     <b>{orderTotalLabel(order)}</b>
                   </header>
                   <ul className={styles.orderItems}>
-                    {order.items.map((item) => (
-                      <li key={item.id}>
-                        <span>{item.name} × {item.quantity}{optionSnapshotLabel(item.optionSnapshot) ? <small>{optionSnapshotLabel(item.optionSnapshot)}</small> : null}</span>
-                        <strong>{item.itemType === "MEETING_INCLUDED" ? "입장료 포함" : formatWon(item.unitPrice * item.quantity)}</strong>
-                      </li>
-                    ))}
+                    {order.items.map((item) => {
+                      const activeQuantity = item.quantity - item.cancelledQuantity;
+                      const selectedQuantity = cancelSelections[item.id] ?? 0;
+                      const canCancelItem = canMutate && cancellableItemById.has(item.id);
+                      return (
+                        <li key={item.id} className={styles.orderItemRow}>
+                          <label className={styles.cancelItemChoice}>
+                            <input
+                              type="checkbox"
+                              checked={selectedQuantity > 0}
+                              disabled={!canCancelItem || pendingAction !== null}
+                              onChange={(event) => setCancellationQuantity(item.id, event.target.checked ? activeQuantity : 0)}
+                            />
+                            <span>
+                              {item.name} × {activeQuantity}
+                              {item.cancelledQuantity > 0 ? <small>원본 {item.quantity}개 중 {item.cancelledQuantity}개 취소됨</small> : null}
+                              {optionSnapshotLabel(item.optionSnapshot) ? <small>{optionSnapshotLabel(item.optionSnapshot)}</small> : null}
+                              {!canCancelItem && order.status === "CONFIRMED" && activeQuantity > 0 ? <small>제공·코인·혜택/포함 메뉴는 직원 취소 불가</small> : null}
+                            </span>
+                          </label>
+                          <div className={styles.orderItemAmount}>
+                            <strong>{item.itemType === "MEETING_INCLUDED" ? "입장료 포함" : formatWon(item.unitPrice * activeQuantity)}</strong>
+                            {selectedQuantity > 0 ? (
+                              <label>
+                                취소 수량
+                                <select value={selectedQuantity} onChange={(event) => setCancellationQuantity(item.id, Number(event.target.value))}>
+                                  {Array.from({ length: activeQuantity }, (_, index) => index + 1).map((quantity) => <option key={quantity} value={quantity}>{quantity}</option>)}
+                                </select>
+                              </label>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                   {order.notes ? <p className={styles.orderNotes}>요청: {order.notes}</p> : null}
                   {order.status === "CANCELLED" ? (
@@ -390,38 +511,6 @@ export function OrderWorkspace({
                           );
                         })}
                       </div>
-                      <div className={styles.cancelBox}>
-                        {isMeetingIncluded ? (
-                          <p>사전 확정된 미팅 기본 메뉴는 주문 취소 대상이 아닙니다.</p>
-                        ) : hasFulfillment ? (
-                          <p>제공 이력이 있는 주문은 정책 확정 전까지 취소를 차단합니다.</p>
-                        ) : (
-                          <>
-                            <label>
-                              취소 사유
-                              <input
-                                value={cancelReasons[order.id] ?? ""}
-                                maxLength={200}
-                                onChange={(event) =>
-                                  setCancelReasons((current) => ({ ...current, [order.id]: event.target.value }))
-                                }
-                                placeholder="예: 손님 요청"
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => cancelExistingOrder(order.id)}
-                              disabled={
-                                !canMutate ||
-                                (cancelReasons[order.id]?.trim().length ?? 0) < 2 ||
-                                pendingAction !== null
-                              }
-                            >
-                              {pendingAction === `cancel:${order.id}` ? "취소 중…" : "주문 취소"}
-                            </button>
-                          </>
-                        )}
-                      </div>
                     </>
                   )}
                 </article>
@@ -430,6 +519,21 @@ export function OrderWorkspace({
           </div>
         )}
       </section>
+
+      {cancellations.length > 0 ? (
+        <section className={styles.cancellationHistory} aria-labelledby="cancellation-history-title">
+          <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>감사 이력</p><h2 id="cancellation-history-title">메뉴 취소 기록</h2></div><span>{cancellations.length}건</span></div>
+          <ul>
+            {cancellations.map((record) => (
+              <li key={record.id}>
+                <strong>{CANCELLATION_REASON_LABELS[record.reasonCode as CancellationReasonCode] ?? record.reasonCode}</strong>
+                <span>{record.items.map((item) => `${itemNameById.get(item.orderItemId) ?? "메뉴"} × ${item.quantity}`).join(", ")}</span>
+                <small>{record.cancelledBy} · {formatOrderTime(record.createdAt)}{record.reasonDetail ? ` · ${record.reasonDetail}` : ""}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }

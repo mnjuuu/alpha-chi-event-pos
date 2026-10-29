@@ -50,6 +50,7 @@ export default async function OrderPage({ params }: { params: Promise<{ tableId:
         canMutate={canMutate}
         menuItems={data.menuItems}
         orders={data.orders}
+        cancellations={data.cancellations}
       />
       {table.kind === "GENERAL" ? (
         <CoinPanel tableSessionId={table.activeSessionId} canMutate={canMutate}
