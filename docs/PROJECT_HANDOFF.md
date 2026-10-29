@@ -18,18 +18,21 @@
 - Project Ref: `ihmrjedgnzwnwgclhnfx`
 - 리전: 서울 `ap-northeast-2`
 - 상태: `ACTIVE_HEALTHY`
-- 적용됨: `20261028064852`부터 `20261029200000`까지 15개 마이그레이션
-- 미적용: `20261029210000`, `20261029220000`
+- 적용됨: `20261028064852`부터 `20261029220000`까지 17개 마이그레이션
+- 미적용 마이그레이션: 없음
 - 운영/Preview Seed, 직원, 관리자 계정: 아직 적용·생성하지 않음
 - 기존 다른 Supabase 프로젝트에는 접근하거나 변경하지 않는다.
 
-`npx supabase db push --linked --dry-run`의 현재 예정 목록은 정확히 다음 2개다.
+2026-10-30 승인 후 다음 두 마이그레이션을 Seed 없이 적용했다.
 
 1. `20261029210000_revoke_rls_auto_enable_api_execute.sql`
 2. `20261029220000_final_coin_and_item_cancellation.sql`
 
-두 파일 모두 로컬 검증은 완료됐지만 원격 적용은 별도 승인 전 금지한다. Seed는
-dry-run 목록에 포함되지 않는다.
+적용 후 dry-run은 `upToDate: true`, migration list는 로컬/원격 17개 일치,
+DB lint와 Advisors는 문제 없음이었다. 익명 Data API로 새 취소 RPC·감사 테이블과
+`rls_auto_enable()` 호출을 시도하면 모두 HTTP 401/SQLSTATE 42501로 차단된다.
+적용 전후 `orders`, `order_items`, `payments`, `coin_transactions` 데이터 덤프 지문도
+일치했다. 당시 해당 테이블은 모두 0행이었다.
 
 ## 완료된 구현
 
@@ -102,13 +105,10 @@ dry-run 목록에 포함되지 않는다.
 
 ## 다음 정확한 작업
 
-1. 사용자의 원격 변경 승인을 받은 뒤 대상 ref/name/region을 다시 확인한다.
-2. dry-run 목록이 위 2개와 동일한지 재확인하고 `db push --linked`로 마이그레이션만 적용한다.
-3. 원격 migration list, RLS, RPC 권한, Advisors, Data API 차단을 읽기 전용으로 재검증한다.
-4. Auth 정책(anonymous, email/password, 최소 12자, 공개 가입 제한)을 별도 승인 하에 적용한다.
-5. 비식별 운영 Seed를 원격에 적용하되 기존 행 삭제·reset은 하지 않는다.
-6. 실제 직원 27명과 관리자/MFA를 Git 밖에서 등록하고 성공·차단 흐름을 검증한다.
-7. 별도 비공개 GitHub/Vercel Preview를 구성하고 배포 URL 전체 E2E 및 실제 휴대전화 검증을 수행한다.
-8. 결과 보고와 명시적 승인 전 Production 승격 금지.
+1. Auth 정책(anonymous, email/password, 최소 12자, 공개 가입 제한)을 별도 승인 하에 적용한다.
+2. 비식별 운영 Seed를 원격에 적용하되 기존 행 삭제·reset은 하지 않는다.
+3. 실제 직원 27명과 관리자/MFA를 Git 밖에서 등록하고 성공·차단 흐름을 검증한다.
+4. 별도 비공개 GitHub/Vercel Preview를 구성하고 배포 URL 전체 E2E 및 실제 휴대전화 검증을 수행한다.
+5. 결과 보고와 명시적 승인 전 Production 승격 금지.
 
 상세 순서와 중단 조건은 `docs/FINAL_EVENT_READINESS.md`를 따른다.

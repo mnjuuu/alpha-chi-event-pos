@@ -136,8 +136,8 @@ Before linking or applying migrations to a hosted Supabase project:
 7. Run database tests and Advisors again against the intended target.
 
 This sanitized repository is linked only to the dedicated Seoul Supabase project
-`ihmrjedgnzwnwgclhnfx`; 15 base migrations are applied and the two latest
-migrations remain pending explicit approval. It contains only
+`ihmrjedgnzwnwgclhnfx`; all 17 migrations are applied and the remote migration
+history matches this repository. It contains only
 `supabase/seed.preview.sql`, never the operating staff Seed or original Git
 history. See `docs/PROJECT_HANDOFF.md` and `docs/FINAL_EVENT_READINESS.md`
 before any remote change or deployment.

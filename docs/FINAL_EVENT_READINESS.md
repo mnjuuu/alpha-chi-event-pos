@@ -12,19 +12,22 @@
 - [x] 메뉴별 복수/전체/부분 취소와 감사·멱등성 구현
 - [x] 385개 pgTAP, 60개 Vitest, typecheck, build, lint, advisors 통과
 - [x] 새 주문·부분 취소 Chromium 320/390/430px 검증
+- [x] 서울 전용 Supabase에 최종 2개 마이그레이션 적용, 총 17개 이력 일치
+- [x] 원격 DB lint·Advisors 및 익명 Data API 권한 차단 재검증
 
-## 2. 원격 변경 승인 후 실행
+## 2. 원격 마이그레이션 적용 기록
 
 실행 직전 다음 값이 모두 일치하지 않으면 중단한다.
 
 - 이름: `alpha-chi-event-pos-demo`
 - Ref: `ihmrjedgnzwnwgclhnfx`
 - 리전: `ap-northeast-2`
-- dry-run: `20261029210000`, `20261029220000`만 표시
+- 적용 전 dry-run: `20261029210000`, `20261029220000`만 표시
 - Git worktree: clean
 
-마이그레이션 적용에는 `--include-seed`를 사용하지 않는다. 오류 시 reset, migration
-repair, 이력 수정 없이 즉시 중단한다.
+마이그레이션 적용에는 `--include-seed`를 사용하지 않았고 Seed·계정·Auth 설정도
+변경하지 않았다. 적용 후 dry-run은 비어 있으며 원격/로컬 17개 이력이 일치한다.
+주문·결제·코인 원장 데이터는 적용 전후 0행으로 동일했다.
 
 ## 3. Auth와 운영 데이터
 
