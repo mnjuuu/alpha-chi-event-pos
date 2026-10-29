@@ -1,0 +1,27 @@
+.main { min-height: 100svh; padding: 20px clamp(16px, 4vw, 44px) 56px; background: radial-gradient(circle at 12% 0%, rgb(101 42 31 / 28%), transparent 30rem), #11100f; color: #f8f4ee; }
+.header, .grid { width: min(920px, 100%); margin-inline: auto; }
+.header { margin-bottom: 20px; }
+.header h1 { margin: 5px 0; font-size: clamp(30px, 6vw, 44px); }
+.header p:not(.eyebrow) { color: #c8bdb3; }
+.backLink { display: inline-block; margin-bottom: 18px; color: #c8bdb3; text-decoration: none; }
+.eyebrow { margin: 0; color: #ff9a5d; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.grid { display: grid; gap: 14px; }
+.card { padding: clamp(18px, 4vw, 28px); border: 1px solid #3d3733; border-radius: 18px; background: #181614; }
+.summary { margin: 14px 0; }
+.summary div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid #332e2a; }
+.summary dd { margin: 0; font-weight: 900; }
+.summary .total { color: #ffb27e; font-size: 20px; }
+.policy, .benefit p { color: #bcb0a6; font-size: 13px; line-height: 1.55; }
+.benefit { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 0; border-bottom: 1px solid #332e2a; }
+.benefit p { margin: 5px 0 0; }
+.benefit button, .payButton, .reopen button { min-height: 44px; padding: 0 15px; border: 1px solid #64564c; border-radius: 10px; background: #312924; color: #fff; cursor: pointer; }
+.benefit button:disabled, .payButton:disabled, .reopen button:disabled { cursor: not-allowed; opacity: .48; }
+.confirm { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0; line-height: 1.5; }
+.confirm input { width: 20px; height: 20px; accent-color: #e46838; }
+.payButton { width: 100%; min-height: 52px; border-color: #e46838; background: #b94b26; font-weight: 900; }
+.reopen { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #3d3733; }
+.reopen label { display: grid; gap: 6px; color: #c8bdb3; font-size: 12px; font-weight: 700; }
+.reopen input { min-height: 44px; padding: 0 11px; border: 1px solid #514944; border-radius: 9px; background: #211e1c; color: #fff; }
+.reopen button { align-self: end; }
+.message { padding: 12px; border: 1px solid #477b5b; border-radius: 10px; background: #1d3b2a; color: #c8f1d6; }
+@media (max-width: 620px) { .benefit { align-items: stretch; flex-direction: column; } .reopen { grid-template-columns: 1fr; } }

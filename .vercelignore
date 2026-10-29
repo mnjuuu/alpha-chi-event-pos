@@ -1,0 +1,10 @@
+.env*
+.demo-backups
+.playwright-cli
+.git
+.next
+node_modules
+output
+supabase/seed.sql
+supabase/seed.preview.sql
+supabase/tests

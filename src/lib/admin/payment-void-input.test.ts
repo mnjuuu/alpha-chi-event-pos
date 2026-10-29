@@ -1,0 +1,2 @@
+import{describe,expect,it}from"vitest";import{parsePaymentVoid}from"./payment-void-input";
+describe("payment void input",()=>{const valid={paymentId:"99400000-0000-4000-8000-000000000001",reason:"입금 확인 오류",idempotencyKey:"payment-void-key"};it("accepts a valid reason",()=>expect(parsePaymentVoid(valid)).toEqual(valid));it("rejects malformed identifiers and reasons",()=>{expect(parsePaymentVoid({...valid,paymentId:"bad"})).toBeNull();expect(parsePaymentVoid({...valid,reason:"x"})).toBeNull()})});

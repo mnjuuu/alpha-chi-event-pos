@@ -1,0 +1,2 @@
+import{describe,expect,it}from"vitest";import{parseManualDiscount}from"./manual-discount-input";
+describe("manual discount input",()=>{const base={tableSessionId:"99300000-0000-4000-8000-000000000001",amount:1000,reason:"현장 승인 할인",idempotencyKey:"manual-discount-key"};it("accepts a bounded request",()=>expect(parseManualDiscount(base)).toEqual(base));it("rejects zero and short reasons",()=>{expect(parseManualDiscount({...base,amount:0})).toBeNull();expect(parseManualDiscount({...base,reason:"x"})).toBeNull()})});

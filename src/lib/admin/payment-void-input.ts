@@ -1,0 +1,2 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function parsePaymentVoid(value:unknown){if(!value||typeof value!=="object"||Array.isArray(value))return null;const v=value as Record<string,unknown>;const reason=typeof v.reason==="string"?v.reason.trim():"";if(typeof v.paymentId!=="string"||!UUID.test(v.paymentId)||reason.length<2||reason.length>200||typeof v.idempotencyKey!=="string"||v.idempotencyKey.length<8||v.idempotencyKey.length>200)return null;return{paymentId:v.paymentId,reason,idempotencyKey:v.idempotencyKey}}

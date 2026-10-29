@@ -1,0 +1,520 @@
+.main {
+  min-height: 100svh;
+  padding: 20px clamp(16px, 4vw, 44px) 56px;
+  background:
+    radial-gradient(circle at 12% 0%, rgb(101 42 31 / 28%), transparent 30rem),
+    #11100f;
+  color: #f8f4ee;
+}
+
+.header,
+.workspace,
+.history,
+.lockedNotice,
+.actionMessage {
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.header h1,
+.sectionTitle h2,
+.cart h2 {
+  margin: 4px 0;
+}
+
+.header h1 {
+  font-size: clamp(30px, 6vw, 44px);
+}
+
+.header p:not(.eyebrow) {
+  margin: 5px 0 0;
+  color: #c8bdb3;
+}
+
+.backLink,
+.mapLink {
+  color: #f8f4ee;
+  text-decoration: none;
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #c8bdb3;
+  font-size: 14px;
+}
+
+.mapLink {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0 16px;
+  border: 1px solid #514944;
+  border-radius: 10px;
+  background: #23201e;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #ff9a5d;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.lockedNotice,
+.actionMessage {
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border-radius: 11px;
+}
+
+.lockedNotice {
+  margin-bottom: 16px;
+  border: 1px solid #9f7041;
+  background: #3d2a1d;
+  color: #ffd7a8;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 16px;
+  align-items: start;
+}
+
+.menuSection,
+.cart,
+.history {
+  border: 1px solid #3d3733;
+  border-radius: 18px;
+  background: #181614;
+}
+
+.menuSection,
+.history {
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.cart {
+  position: sticky;
+  top: 16px;
+  padding: 20px;
+}
+
+.cart h2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 22px;
+}
+
+.cart h2 span,
+.sectionTitle > span {
+  min-width: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #352c27;
+  color: #ffb27e;
+  font-size: 13px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.searchLabel,
+.notesLabel,
+.cancelBox label {
+  display: grid;
+  gap: 6px;
+  color: #c8bdb3;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.searchLabel input,
+.notesLabel textarea,
+.cancelBox input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #514944;
+  border-radius: 9px;
+  background: #211e1c;
+  color: #fff;
+  font: inherit;
+}
+
+.searchLabel input,
+.cancelBox input {
+  min-height: 40px;
+  padding: 0 11px;
+}
+
+.searchLabel input {
+  width: min(220px, 40vw);
+}
+
+.categoryTabs {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.categoryTabs button,
+.quantityControl button,
+.fulfillmentList button,
+.cancelBox > button,
+.confirmButton {
+  border: 1px solid #514944;
+  color: #fff;
+  cursor: pointer;
+}
+
+.categoryTabs button {
+  min-height: 38px;
+  flex: 0 0 auto;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #25211e;
+}
+
+.categoryTabs button[aria-pressed="true"] {
+  border-color: #ff8151;
+  background: #7a321f;
+}
+
+.menuGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.menuCard {
+  min-height: 174px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #3f3935;
+  border-radius: 13px;
+  background: #211e1c;
+}
+
+.selectedMenu {
+  border-color: #ff8151;
+  box-shadow: inset 0 0 0 1px #ff8151;
+}
+
+.menuCard h3 {
+  margin: 9px 0 5px;
+  font-size: 18px;
+}
+
+.menuCard strong,
+.menuCard small {
+  display: block;
+}
+
+.optionFieldset { min-width: 0; margin: 0; padding: 10px; border: 1px solid #514944; border-radius: 10px; }
+.optionFieldset legend { padding: 0 5px; color: #ffbf94; font-size: 12px; font-weight: 800; }
+.optionButtons { display: flex; flex-wrap: wrap; gap: 7px; }
+.optionButtons button { min-height: 44px; flex: 1 1 84px; padding: 6px 10px; border: 1px solid #5d534d; border-radius: 9px; background: #302a26; color: #fff; cursor: pointer; overflow-wrap: anywhere; }
+.optionButtons button[aria-pressed="true"] { border-color: #ff8151; background: #7a321f; }
+.optionStep { display: block; margin: 7px 0 5px; color: #c8bdb3; font-size: 11px; font-weight: 800; }
+.optionHint { margin: 4px 0 0; color: #a99f96; font-size: 12px; }
+
+.menuCard small {
+  margin-top: 4px;
+  color: #93cba7;
+}
+
+.categoryPill {
+  color: #ffad78;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.components {
+  margin: 0 0 8px;
+  color: #a99f96;
+  font-size: 12px;
+}
+
+.quantityControl {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.quantityControl button {
+  min-height: 38px;
+  border-radius: 9px;
+  background: #302a26;
+  font-size: 20px;
+}
+
+.quantityControl output {
+  font-weight: 900;
+}
+
+.cartList,
+.orderItems {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+}
+
+.cartList li,
+.orderItems li,
+.cartSummary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #332e2a;
+}
+.cartList li > span, .orderItems li > span { min-width: 0; overflow-wrap: anywhere; }
+.cartList small, .orderItems small { display: block; margin-top: 4px; color: #ffbd92; font-size: 11px; }
+
+.cartSummary {
+  margin: 18px 0;
+}
+
+.cartSummary div:last-child {
+  border-bottom: 0;
+}
+
+.cartSummary dt {
+  color: #c8bdb3;
+}
+
+.cartSummary dd {
+  margin: 0;
+  font-weight: 900;
+}
+
+.cartHint,
+.orderNotes,
+.cancelReason,
+.cancelBox p {
+  color: #c8bdb3;
+  font-size: 12px;
+}
+
+.notesLabel textarea {
+  min-height: 76px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.confirmButton {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  border-color: #e46838;
+  border-radius: 11px;
+  background: #b94b26;
+  font-weight: 900;
+}
+
+.categoryTabs button:disabled,
+.quantityControl button:disabled,
+.fulfillmentList button:disabled,
+.cancelBox > button:disabled,
+.confirmButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.actionMessage {
+  margin-top: 14px;
+  border: 1px solid #477b5b;
+  background: #1d3b2a;
+  color: #c8f1d6;
+}
+
+.history {
+  margin-top: 16px;
+}
+
+.coinPanel { box-sizing: border-box; width: min(1180px, 100%); margin-inline: auto; }
+.coinSummary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.coinSummary div { padding: 12px; border-radius: 10px; background: #211e1c; }
+.coinSummary dt { color: #bcb0a6; font-size: 12px; }
+.coinSummary dd { margin: 5px 0 0; font-size: 20px; font-weight: 900; }
+.coinActions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.coinActions > div { padding: 14px; border: 1px solid #3f3935; border-radius: 12px; }
+.coinActions h3 { margin-top: 0; }
+.coinActions p { color: #bcb0a6; font-size: 12px; }
+.coinActions button, .coinActions input { box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 7px; padding: 0 10px; border: 1px solid #514944; border-radius: 9px; background: #29231f; color: #fff; }
+.coinActions button { cursor: pointer; }
+.coinActions button:disabled { cursor: not-allowed; opacity: .45; }
+.redemptionItem { display: grid; gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #403934; }
+
+.emptyState {
+  color: #a99f96;
+  text-align: center;
+}
+
+.orderList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.orderCard {
+  padding: 16px;
+  border: 1px solid #403934;
+  border-radius: 13px;
+  background: #211e1c;
+}
+
+.orderCard > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orderCard > header div {
+  display: grid;
+  gap: 4px;
+}
+
+.orderCard > header span {
+  color: #ffad78;
+  font-size: 12px;
+}
+
+.cancelledOrder {
+  opacity: 0.64;
+}
+
+.cancelledOrder > header span,
+.cancelReason {
+  color: #ee8f8f;
+}
+
+.fulfillmentList {
+  display: grid;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px solid #39332f;
+}
+
+.fulfillmentList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fulfillmentList span {
+  display: grid;
+  gap: 2px;
+}
+
+.fulfillmentList small {
+  color: #a99f96;
+}
+
+.fulfillmentList button,
+.cancelBox > button {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #302a26;
+}
+
+.cancelBox {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #39332f;
+}
+
+.cancelBox:has(label) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.cancelBox > button {
+  border-color: #794343;
+  color: #ffb7b7;
+}
+
+@media (max-width: 780px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .cart {
+    position: static;
+    grid-row: 1;
+  }
+
+  .menuGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .coinActions { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 500px) {
+  .main {
+    padding-inline: 12px;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
+  .header {
+    align-items: flex-end;
+  }
+
+  .mapLink {
+    padding-inline: 12px;
+  }
+
+  .sectionTitle {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .searchLabel input {
+    width: 100%;
+  }
+
+  .menuGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .menuCard {
+    min-height: 0;
+  }
+
+  .categoryTabs button, .quantityControl button, .fulfillmentList button, .cancelBox > button { min-height: 44px; }
+
+  .orderList {
+    grid-template-columns: 1fr;
+  }
+
+  .cancelBox:has(label) {
+    grid-template-columns: 1fr;
+  }
+}

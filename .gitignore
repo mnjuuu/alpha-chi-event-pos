@@ -1,0 +1,30 @@
+# dependencies
+/node_modules
+
+# Next.js
+/.next
+/out
+/.vercel
+
+# local environment files (keep the example)
+.env*
+!.env.example
+
+# Supabase local state
+/.supabase
+/supabase/.branches
+/supabase/.temp
+
+# logs and coverage
+*.log
+/coverage
+/.playwright-cli
+/.demo-backups
+/output/playwright
+
+# operating system
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts

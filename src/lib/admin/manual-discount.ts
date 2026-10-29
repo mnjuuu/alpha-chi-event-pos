@@ -1,0 +1,5 @@
+import "server-only";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+export type ManualDiscountCandidate={tableSessionId:string;tableLabel:string;version:number;grossAmount:number;hasMemberBenefit:boolean;manualDiscountAmount:number};
+export async function getManualDiscountCandidates():Promise<ManualDiscountCandidate[]|null>{const supabase=await createServerSupabaseClient();const {data,error}=await supabase.rpc("admin_manual_discount_candidates");if(error){if(error.code==="42501")return null;throw new Error(error.message)}return data as ManualDiscountCandidate[];}
+export async function applyManualDiscount(input:{tableSessionId:string;amount:number;reason:string;idempotencyKey:string}){const supabase=await createServerSupabaseClient();const {data,error}=await supabase.rpc("admin_apply_manual_discount",{p_table_session_id:input.tableSessionId,p_amount:input.amount,p_reason:input.reason,p_idempotency_key:input.idempotencyKey});if(error)throw error;return (data as Array<Record<string,unknown>>|null)?.[0]??null;}

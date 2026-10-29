@@ -1,0 +1,103 @@
+export const TABLE_STATUSES = ["EMPTY", "RESERVED", "OCCUPIED", "CHECKOUT_PENDING"] as const;
+
+export type TableDisplayStatus = (typeof TABLE_STATUSES)[number];
+export type TableKind = "GENERAL" | "MEETING";
+
+export type TableOverview = {
+  id: string;
+  code: string;
+  label: string;
+  zone: string;
+  kind: TableKind;
+  capacity: number;
+  isActive: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  activeSessionId: string | null;
+  activeSessionStatus: "OPEN" | "CHECKOUT_PENDING" | null;
+  openedAt: string | null;
+  unpaidAmount: number;
+  nextReservationId: string | null;
+  nextReservationAt: string | null;
+  displayStatus: TableDisplayStatus;
+};
+
+export type TableOverviewRow = {
+  id: string;
+  code: string;
+  label: string;
+  zone: string;
+  kind: TableKind;
+  capacity: number;
+  is_active: boolean;
+  x: number | string;
+  y: number | string;
+  width: number | string;
+  height: number | string;
+  active_session_id: string | null;
+  active_session_status: "OPEN" | "CHECKOUT_PENDING" | null;
+  opened_at: string | null;
+  unpaid_amount: number;
+  next_reservation_id: string | null;
+  next_reservation_at: string | null;
+  display_status: string;
+};
+
+function isTableStatus(value: string): value is TableDisplayStatus {
+  return TABLE_STATUSES.some((status) => status === value);
+}
+
+export function mapTableOverview(row: TableOverviewRow): TableOverview {
+  if (!isTableStatus(row.display_status)) {
+    throw new Error(`Unknown table display status: ${row.display_status}`);
+  }
+
+  return {
+    id: row.id,
+    code: row.code,
+    label: row.label,
+    zone: row.zone,
+    kind: row.kind,
+    capacity: row.capacity,
+    isActive: row.is_active,
+    x: Number(row.x),
+    y: Number(row.y),
+    width: Number(row.width),
+    height: Number(row.height),
+    activeSessionId: row.active_session_id,
+    activeSessionStatus: row.active_session_status,
+    openedAt: row.opened_at,
+    unpaidAmount: row.unpaid_amount,
+    nextReservationId: row.next_reservation_id,
+    nextReservationAt: row.next_reservation_at,
+    displayStatus: row.display_status,
+  };
+}
+
+export const STATUS_META: Record<TableDisplayStatus, { label: string; symbol: string }> = {
+  EMPTY: { label: "비어 있음", symbol: "○" },
+  RESERVED: { label: "예약", symbol: "◇" },
+  OCCUPIED: { label: "이용 중", symbol: "●" },
+  CHECKOUT_PENDING: { label: "결제 대기", symbol: "!" },
+};
+
+const wonFormatter = new Intl.NumberFormat("ko-KR");
+const reservationFormatter = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+export function formatWon(amount: number): string {
+  return `${wonFormatter.format(amount)}원`;
+}
+
+export function formatReservationTime(value: string | null): string | null {
+  if (!value) return null;
+  return reservationFormatter.format(new Date(value));
+}

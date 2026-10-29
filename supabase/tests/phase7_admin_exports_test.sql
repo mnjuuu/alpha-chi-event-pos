@@ -1,0 +1,30 @@
+begin;
+select plan(18);
+insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_anonymous) values
+('99500000-0000-4000-8000-000000000001','authenticated','authenticated',null,'',now(),'{"provider":"anonymous","providers":["anonymous"]}','{}',now(),now(),true),
+('99500000-0000-4000-8000-000000000002','authenticated','authenticated','export-admin@example.invalid','',now(),'{"provider":"email","providers":["email"]}','{}',now(),now(),false);
+insert into public.staff_sessions(auth_user_id,staff_id,expires_at) values('99500000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001',now()+interval '8 hours');
+insert into public.admin_profiles(auth_user_id,email,is_active,mfa_required) values('99500000-0000-4000-8000-000000000002','export-admin@example.invalid',true,false);
+select ok(not has_function_privilege('anon','public.admin_export_rows(text)','execute'),'anon cannot execute exports');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"99500000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1","is_anonymous":true}',true);
+select throws_ok($$select public.admin_export_rows('orders')$$,'42501','active administrator access is required','staff cannot export');
+select set_config('request.jwt.claims','{"sub":"99500000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1","is_anonymous":false}',true);
+select is(jsonb_typeof(public.admin_export_rows('orders')),'array','orders export is an array');
+select is(jsonb_array_length(public.admin_export_rows('orders')),(select count(*)::integer from public.order_items),'orders export has one row per item');
+select is((select coalesce(sum((row->>'line_amount')::integer),0)::integer from jsonb_array_elements(public.admin_export_rows('orders')) row),(select coalesce(sum(unit_price_snapshot*(quantity-cancelled_quantity)),0)::integer from public.order_items),'order export amount matches snapshots');
+select is(jsonb_typeof(public.admin_export_rows('payments')),'array','payments export is an array');
+select is(jsonb_array_length(public.admin_export_rows('payments')),(select count(*)::integer from public.payments),'payments export includes completed and voided history');
+select is((select coalesce(sum((row->>'collected_amount')::integer),0)::integer from jsonb_array_elements(public.admin_export_rows('payments')) row),(select coalesce(sum(collected_amount),0)::integer from public.payments),'payment export collected sum matches source');
+select is(jsonb_array_length(public.admin_export_rows('benefits-coins')),(select count(*)::integer from public.benefit_applications)+(select count(*)::integer from public.coin_transactions),'benefit coin export count matches sources');
+select is((select coalesce(sum((row->>'coin_delta')::integer),0)::integer from jsonb_array_elements(public.admin_export_rows('benefits-coins')) row where row->>'record_type'='COIN'),(select coalesce(sum(delta),0)::integer from public.coin_transactions),'coin export delta matches ledger');
+select is(jsonb_array_length(public.admin_export_rows('meetings')),(select count(*)::integer from public.meeting_reservations),'meeting export count matches source');
+select is((select coalesce(sum((row->>'deposit_amount')::integer),0)::integer from jsonb_array_elements(public.admin_export_rows('meetings')) row),(select coalesce(sum(deposit_amount),0)::integer from public.meeting_reservations),'meeting deposit sum matches source');
+select is(jsonb_array_length(public.admin_export_rows('settlement')),1,'settlement export has one aggregate row');
+select is((public.admin_export_rows('settlement')->0#>>'{confirmedGeneral,grossAmount}')::integer,(public.admin_settlement_overview()#>>'{confirmedGeneral,grossAmount}')::integer,'settlement CSV source matches screen source');
+select is((public.admin_export_rows('settlement')->0#>>'{recordedExpenses,amount}')::integer,private.effective_expense_amount(),'settlement export uses effective expense total');
+select ok(public.admin_export_rows('orders')::text not like '%code_hash%' and public.admin_export_rows('orders')::text not like '%code_lookup%','exports omit staff authentication hashes');
+select ok(public.admin_export_rows('payments')::text not like '%idempotency_key%' and public.admin_export_rows('payments')::text not like '%settlement_policy_snapshot%','exports omit internal idempotency and policy blobs');
+select throws_ok($$select public.admin_export_rows('unknown')$$,'22023','unknown export kind','unknown export is rejected');
+select * from finish();
+rollback;

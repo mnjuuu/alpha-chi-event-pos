@@ -1,0 +1,62 @@
+.main {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at top, #411319, #121212 55%);
+}
+
+.card {
+  width: min(100%, 420px);
+  padding: 28px;
+  border: 1px solid #4c3034;
+  border-radius: 20px;
+  background: #1b1819;
+}
+
+.eyebrow {
+  color: #f28b50;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.card h1 {
+  margin: 6px 0 10px;
+}
+
+.card :global(.login-form) {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.card :global(label) {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.card :global(input) {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #63494d;
+  border-radius: 12px;
+  background: #121212;
+  color: #fff;
+}
+
+.card :global(button) {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: #e45d2f;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card :global(button:disabled) {
+  opacity: 0.55;
+}
