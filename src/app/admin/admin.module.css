@@ -454,3 +454,33 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Test data reset */
+.dangerButton {
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border: 1px solid #ff6b5a;
+  border-radius: 12px;
+  background: #7d1f1a;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dangerButton:disabled { opacity: 0.45; cursor: not-allowed; }
+.resetTable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.resetTable th, .resetTable td { padding: 8px 4px; border-bottom: 1px solid #2c3047; text-align: left; font-weight: 500; }
+.resetTable td { text-align: right; font-variant-numeric: tabular-nums; }
+.resetTable tfoot th, .resetTable tfoot td { font-weight: 800; border-bottom: 0; }
+.archiveList { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.archiveList li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.archiveList .downloadButton { margin-top: 0; }
+.modalBackdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 65%); }
+.modal { width: min(460px, 100%); max-height: calc(100svh - 32px); overflow: auto; padding: 22px; border: 1px solid #ff6b5a; border-radius: 18px; background: #161824; color: #fff; }
+.modal h2 { margin-top: 0; }
+.resetSteps { display: grid; gap: 14px; padding-left: 20px; }
+.resetSteps li { display: grid; gap: 8px; }
+.resetSteps label { display: grid; gap: 8px; }
+.resetSteps input { min-height: 48px; padding: 0 14px; border: 1px solid #515978; border-radius: 12px; background: #11121a; color: #fff; font-size: 16px; }
+.modalActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.modalActions .dangerButton { margin-top: 0; }

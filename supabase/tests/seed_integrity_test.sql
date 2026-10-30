@@ -17,7 +17,7 @@ select is(
   'no set menu has a null or non-3 coin redemption cost'
 );
 select is((select count(*) from public.menu_set_components), 12::bigint, '12 set component relations are seeded');
-select is((select count(*) from public.app_settings), 9::bigint, '9 operating settings are seeded');
+select is((select count(*) from public.app_settings), 10::bigint, '9 operating settings plus the test data reset lock are seeded');
 select is(
   (select count(*) from public.app_settings where status = 'UNCONFIRMED'),
   4::bigint,

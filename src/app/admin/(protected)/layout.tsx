@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentAdminAuthState } from "@/lib/auth/current-admin";
+import { isTestDataResetLocked } from "@/lib/admin/test-data-reset";
 import { AdminLogoutButton } from "./logout-button";
 import Link from "next/link";
 import styles from "../admin.module.css";
@@ -22,6 +23,9 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
     );
   }
 
+  // Hidden from the menu once the reset is locked for real operation.
+  const showDataReset = !(await isTestDataResetLocked());
+
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -36,6 +40,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
           <Link href="/admin/discounts">수동 할인</Link>
           <Link href="/admin/payments">결제 정정</Link>
           <Link href="/admin/exports">CSV</Link>
+          {showDataReset ? <Link href="/admin/data-reset">데이터 초기화</Link> : null}
           <AdminLogoutButton />
         </nav>
       </header>
