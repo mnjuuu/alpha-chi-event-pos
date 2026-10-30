@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentStaff } from "@/lib/auth/current-staff";
 import { getCheckoutData } from "@/lib/checkout/data";
+import { tableDisplayName } from "@/lib/tables/model";
 import { getTableOverviewByCode } from "@/lib/tables/overview";
 import { CheckoutWorkspace } from "./checkout-workspace";
 import styles from "./checkout.module.css";
@@ -19,9 +20,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ table
   return <main className={styles.main}>
     <header className={styles.header}>
       <div>
-        <Link href={`/tables/${table.code}`} className={styles.backLink}>← {table.label}로</Link>
+        <Link href={`/tables/${table.code}`} className={styles.backLink}>← {tableDisplayName(table.label)} 테이블로</Link>
         <p className={styles.eyebrow}>ALPHA-CHI CHECKOUT</p>
-        <h1>{table.label} 결제</h1>
+        <h1>{tableDisplayName(table.label)} 결제</h1>
         <p>{staff.displayName}님 · 주문 변경이 잠긴 상태입니다.</p>
       </div>
     </header>

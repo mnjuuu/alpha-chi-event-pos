@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentStaff } from "@/lib/auth/current-staff";
-import { STATUS_META, formatReservationTime, formatWon } from "@/lib/tables/model";
+import { STATUS_META, formatReservationTime, formatWon, tableDisplayName } from "@/lib/tables/model";
 import { getTableOverviewByCode } from "@/lib/tables/overview";
 import { StartSessionButton } from "./start-session-button";
 import { CheckoutStartButton } from "./checkout-start-button";
@@ -27,9 +27,9 @@ export default async function TableDetailPage({ params }: { params: Promise<{ ta
       </Link>
 
       <section className={`${styles.detailCard} ${styles[table.displayStatus.toLowerCase()]}`}>
-        <p className={styles.eyebrow}>{table.kind === "MEETING" ? "미팅 테이블" : `${table.zone}구역`}</p>
+        <p className={styles.eyebrow}>{table.kind === "MEETING" ? "미팅 테이블" : "일반 테이블"}</p>
         <div className={styles.detailTitle}>
-          <h1>{table.label}</h1>
+          <h1>{tableDisplayName(table.label)}</h1>
           <span>
             <span aria-hidden="true">{status.symbol}</span> {status.label}
           </span>

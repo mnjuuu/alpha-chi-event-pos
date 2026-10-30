@@ -124,3 +124,15 @@ export function formatReservationTime(value: string | null): string | null {
   if (!value) return null;
   return reservationFormatter.format(new Date(value));
 }
+
+/** "1" → "1번", non-numeric labels (M01) stay as they are. */
+export function tableDisplayName(label: string): string {
+  return /^\d+$/.test(label) ? `${label}번` : label;
+}
+
+/** Numbered tables first in numeric order, then the rest (meeting tables) by label. */
+export function compareTableLabels(a: { label: string }, b: { label: string }): number {
+  const an = /^\d+$/.test(a.label) ? Number(a.label) : Number.POSITIVE_INFINITY;
+  const bn = /^\d+$/.test(b.label) ? Number(b.label) : Number.POSITIVE_INFINITY;
+  return an !== bn ? an - bn : a.label.localeCompare(b.label);
+}

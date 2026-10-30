@@ -8,17 +8,18 @@ import {
   formatElapsedTime,
   formatReservationTime,
   formatWon,
+  tableDisplayName,
   type TableOverview,
 } from "@/lib/tables/model";
 import styles from "./page.module.css";
 
 const ZONES = [
   { value: "ALL", label: "전체" },
-  { value: "D", label: "D구역" },
+  { value: "D", label: "1–4번" },
+  { value: "C", label: "5–13번" },
+  { value: "B", label: "14–15번" },
+  { value: "A", label: "16–19번" },
   { value: "MEETING", label: "미팅" },
-  { value: "C", label: "C구역" },
-  { value: "A", label: "A구역" },
-  { value: "B", label: "B구역" },
 ] as const;
 
 function matchesZone(table: TableOverview, zone: string) {
@@ -129,7 +130,7 @@ export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; rend
                     table.kind === "MEETING" ? styles.meetingTable : ""
                   } ${selected ? "" : styles.dimmed}`}
                   style={position}
-                  aria-label={`${table.label}, ${table.sessionRound !== null ? `${table.sessionRound}회차, ` : ""}${STATUS_META[table.displayStatus].label}, 경과 ${table.activeSessionId ? formatElapsedTime(table.openedAt, nowMs) : "없음"}, 미결제 ${table.activeSessionId ? formatWon(table.unpaidAmount) : "없음"}, 코인 ${table.activeSessionId ? `${table.coinBalance}개` : "없음"}`}
+                  aria-label={`${tableDisplayName(table.label)} 테이블, ${table.sessionRound !== null ? `${table.sessionRound}회차, ` : ""}${STATUS_META[table.displayStatus].label}, 경과 ${table.activeSessionId ? formatElapsedTime(table.openedAt, nowMs) : "없음"}, 미결제 ${table.activeSessionId ? formatWon(table.unpaidAmount) : "없음"}, 코인 ${table.activeSessionId ? `${table.coinBalance}개` : "없음"}`}
                 >
                   <TableContents table={table} nowMs={nowMs} compact />
                 </Link>

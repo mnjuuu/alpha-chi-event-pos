@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentStaff } from "@/lib/auth/current-staff";
 import { getOrderWorkspaceData } from "@/lib/orders/data";
-import { formatWon } from "@/lib/tables/model";
+import { formatWon, tableDisplayName } from "@/lib/tables/model";
 import { getTableOverviewByCode } from "@/lib/tables/overview";
 import { OrderWorkspace } from "./order-workspace";
 import styles from "./order.module.css";
@@ -26,10 +26,10 @@ export default async function OrderPage({ params }: { params: Promise<{ tableId:
       <header className={styles.header}>
         <div>
           <Link href={`/tables/${table.code}`} className={styles.backLink}>
-            ← {table.code} 테이블로
+            ← {tableDisplayName(table.label)} 테이블로
           </Link>
           <p className={styles.eyebrow}>ALPHA-CHI ORDER</p>
-          <h1>{table.label} 주문</h1>
+          <h1>{tableDisplayName(table.label)} 주문</h1>
           <p>{staff.displayName}님 · 미결제 {formatWon(table.unpaidAmount)}</p>
         </div>
         <Link href="/tables" className={styles.mapLink}>

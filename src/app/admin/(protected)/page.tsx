@@ -1,3 +1,4 @@
+import { tableDisplayName } from "@/lib/tables/model";
 import { getAdminOperationalOverview } from "@/lib/admin/overview";
 import type { AdminTableStatus } from "@/lib/admin/overview-model";
 import { AdminRefreshButton } from "./refresh-button";
@@ -91,7 +92,7 @@ export default async function AdminHomePage() {
               <article className={styles.tableCard} key={table.id}>
                 <div className={styles.tableCardHeading}>
                   <div>
-                    <strong>{table.label}</strong>
+                    <strong>{tableDisplayName(table.label)}</strong>
                     <span>{table.kind === "MEETING" ? "미팅" : "일반"}</span>
                   </div>
                   <span className={`${styles.statusBadge} ${status.className}`}>{status.label}</span>
