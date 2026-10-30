@@ -92,9 +92,7 @@ begin
   perform * from public.record_order_item_fulfillment(
     v_item, null, 2::smallint, '00000000-0000-4000-8000-000000000002', 'review-liquor-fulfill'
   );
-  perform * from public.record_coin_issue(
-    v_item, 2::smallint, '00000000-0000-4000-8000-000000000002', 'review-liquor-issue-1'
-  );
+  -- Coins for both bottles were already issued by place_order.
   perform * from public.begin_checkout(
     '98100000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002'
   );

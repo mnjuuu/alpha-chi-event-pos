@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatOrderTime, fulfilledItemQuantity, type CoinTransactionRecord, type MenuItem, type OrderRecord } from "@/lib/orders/model";
+import { formatOrderTime, type CoinTransactionRecord, type MenuItem, type OrderRecord } from "@/lib/orders/model";
 import { optionSelectionComplete, type SetMenuOptions } from "@/lib/orders/options";
 import { SetOptionFields } from "./set-option-fields";
 import styles from "./order.module.css";
@@ -19,14 +19,21 @@ export function CoinPanel({ tableSessionId, canMutate, menuItems, orders, coinBa
   const [redemptionOptions, setRedemptionOptions] = useState<Record<string, SetMenuOptions>>({});
   const retryKey = useRef<string | null>(null);
   const menuById = new Map(menuItems.map((menu) => [menu.id, menu]));
+  // Coins are issued when an order is confirmed. A shortfall only appears in
+  // edge cases (e.g. coupon bottles that became paid again after reopening checkout).
   const earnable = orders.flatMap((order) => order.status === "CONFIRMED" ? order.items.flatMap((item) => {
-    const remaining = fulfilledItemQuantity(item, menuById.get(item.menuItemId)) - item.issuedCoinQuantity;
+    const remaining = item.quantity - item.cancelledQuantity - item.issuedCoinQuantity;
     return item.itemType === "PAID" && item.coinEarnPerUnit > 0 && remaining > 0 ? [{ item, remaining }] : [];
   }) : []);
-  const expected = orders.flatMap((order) => order.status === "CONFIRMED" ? order.items : [])
-    .reduce((sum, item) => sum + item.coinEarnPerUnit * (item.quantity - item.cancelledQuantity), 0);
-  const issued = orders.flatMap((order) => order.items)
-    .reduce((sum, item) => sum + item.coinEarnPerUnit * item.issuedCoinQuantity, 0);
+  const latestOrder = [...orders].filter((order) => order.status === "CONFIRMED" && order.items.some((item) => item.itemType === "PAID"))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const latestItemIds = new Set(latestOrder?.items.map((item) => item.id) ?? []);
+  const latestOrderEarned = coinTransactions
+    .filter((entry) => entry.orderItemId !== null && latestItemIds.has(entry.orderItemId) && (entry.transactionType === "EARN" || entry.transactionType === "CORRECTION"))
+    .reduce((sum, entry) => sum + entry.delta, 0);
+  const totalIssued = coinTransactions
+    .filter((entry) => entry.transactionType === "EARN")
+    .reduce((sum, entry) => sum + entry.delta, 0);
   const redeemable = menuItems.filter((menu) => menu.coinRedeemCost !== null);
 
   async function request(path: string, body: Record<string, unknown>, success: string) {
@@ -43,10 +50,10 @@ export function CoinPanel({ tableSessionId, canMutate, menuItems, orders, coinBa
   }
 
   return <section className={`${styles.history} ${styles.coinPanel}`} aria-labelledby="coin-title">
-    <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>제공 후 실제 지급</p><h2 id="coin-title">코인 원장</h2></div><span>{coinBalance}</span></div>
-    <dl className={styles.coinSummary}><div><dt>예상</dt><dd>{expected}개</dd></div><div><dt>실제 지급</dt><dd>{issued}개</dd></div><div><dt>현재 원장</dt><dd>{coinBalance}개</dd></div></dl>
+    <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>주문 확정 즉시 지급</p><h2 id="coin-title">코인 원장</h2></div><span>{coinBalance}</span></div>
+    <dl className={styles.coinSummary}><div><dt>이번 주문 적립</dt><dd>{latestOrderEarned}개</dd></div><div><dt>누적 지급</dt><dd>{totalIssued}개</dd></div><div><dt>현재 사용 가능 잔액</dt><dd>{coinBalance}개</dd></div></dl>
     <div className={styles.coinActions}>
-      <div><h3>지급 대기</h3>{earnable.length === 0 ? <p>제공 완료 후 지급할 항목이 표시됩니다.</p> : earnable.map(({ item, remaining }) => <button key={item.id} type="button" disabled={!canMutate || pending} onClick={() => request("/api/coins/issue", { orderItemId: item.id, quantity: 1 }, `${item.name} 코인을 지급했습니다.`)}>{item.name} · {remaining}개 가능 (+{item.coinEarnPerUnit})</button>)}</div>
+      <div><h3>미지급 보정</h3>{earnable.length === 0 ? <p>모든 주문 코인이 지급되었습니다.</p> : earnable.map(({ item, remaining }) => <button key={item.id} type="button" disabled={!canMutate || pending} onClick={() => request("/api/coins/issue", { orderItemId: item.id, quantity: 1 }, `${item.name} 코인을 보정 지급했습니다.`)}>{item.name} · {remaining}개 미지급 (+{item.coinEarnPerUnit})</button>)}</div>
       <div><h3>코인 교환</h3>{redeemable.map((menu) => <div className={styles.redemptionItem} key={menu.id}>
         <strong>{menu.name} · {menu.coinRedeemCost}코인</strong>
         <SetOptionFields menu={menu} menuItems={menuItems} value={redemptionOptions[menu.id]} disabled={!canMutate || pending} onChange={(options) => { retryKey.current = null; setRedemptionOptions((current) => ({ ...current, [menu.id]: options })); }} />

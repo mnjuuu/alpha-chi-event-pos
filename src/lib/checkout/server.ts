@@ -16,7 +16,7 @@ function mapped(error: RpcError, fallback: string) {
   if (message.includes("member benefit already")) return new CheckoutOperationError(409, "회원 혜택은 한 가지만 적용할 수 있습니다.");
   if (message.includes("physical coin reclaim confirmation")) return new CheckoutOperationError(409, "실물 코인 회수를 완료한 후 직원이 확인해 주세요.");
   if (message.includes("no physical coin reclaim")) return new CheckoutOperationError(409, "회수할 실물 코인이 없습니다.");
-  if (message.includes("exceeds fulfilled")) return new CheckoutOperationError(409, "제공 완료 수량을 초과해 코인을 지급할 수 없습니다.");
+  if (message.includes("exceeds eligible")) return new CheckoutOperationError(409, "이미 주문 수량만큼 코인이 지급되었습니다.");
   if (message.includes("not open") || message.includes("checkout pending") || message.includes("waiting for checkout")) {
     return new CheckoutOperationError(409, "현재 테이블 상태에서는 이 작업을 할 수 없습니다.");
   }

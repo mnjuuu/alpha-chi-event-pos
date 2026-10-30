@@ -75,7 +75,7 @@ function MenuCard({ menu, quantity, disabled, onChange, showCoinEarn, optionFiel
           </p>
         ) : null}
         <strong>{formatWon(menu.price)}</strong>
-        {showCoinEarn && menu.coinEarnPerUnit > 0 ? <small>예상 코인 +{menu.coinEarnPerUnit}</small> : null}
+        {showCoinEarn && menu.coinEarnPerUnit > 0 ? <small>적립 +{menu.coinEarnPerUnit}</small> : null}
       </div>
       {quantity > 0 ? optionFields : null}
       <div className={styles.quantityControl} aria-label={`${menu.name} 수량`}>
@@ -215,7 +215,7 @@ export function OrderWorkspace({
       setCart({});
       setSelections({});
       setNotes("");
-      setToast("주문이 완료되었습니다.");
+      setToast(estimatedCoins > 0 ? `주문이 완료되었습니다. 코인 ${estimatedCoins}개 적립` : "주문이 완료되었습니다.");
       setActiveTab("STATUS");
       router.refresh();
     } catch {
@@ -384,7 +384,7 @@ export function OrderWorkspace({
             <li key={menu.id}><span><strong>{menu.name}</strong><small>{optionSelectionComplete(menu.sku, options) ? optionSnapshotLabel(options) : "필수 옵션을 선택하세요"}</small></span>
               <div className={styles.cartRowActions}><div className={styles.quantityControl}><button type="button" onClick={() => changeQuantity(menu.id, -1)}>−</button><output>{quantity}</output><button type="button" onClick={() => changeQuantity(menu.id, 1)}>+</button></div><strong>{formatWon(menu.price * quantity)}</strong></div>
             </li>))}</ul>}
-          <dl className={styles.cartSummary}><div><dt>총 주문 금액</dt><dd>{formatWon(cartTotal)}</dd></div><div><dt>제공 완료 후 예상 코인</dt><dd>{estimatedCoins}개</dd></div></dl>
+          <dl className={styles.cartSummary}><div><dt>총 주문 금액</dt><dd>{formatWon(cartTotal)}</dd></div><div><dt>이번 주문 적립</dt><dd>{estimatedCoins}개</dd></div></dl>
           <form onSubmit={submitOrder}><label className={styles.notesLabel}>요청사항<textarea value={notes} maxLength={500} onChange={(event) => { orderRetryKey.current = null; setNotes(event.target.value); }} placeholder="예: 덜 맵게 해주세요" /></label>
             <button className={styles.confirmButton} type="submit" disabled={!canMutate || cartRows.length === 0 || hasMissingOptions || pendingAction !== null}>{pendingAction === "place-order" ? "저장 중…" : hasMissingOptions ? "필수 옵션 선택 필요" : `${formatWon(cartTotal)} 주문 확정`}</button>
           </form>

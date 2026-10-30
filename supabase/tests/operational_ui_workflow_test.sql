@@ -11,12 +11,12 @@ insert into public.order_items(id,order_id,menu_item_id,menu_name_snapshot,unit_
 values('e4000000-0000-4000-8000-000000000001','e3000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','테스트 메뉴',11900,3,'PAID',1);
 
 set local role service_role;
-select lives_ok($$select * from public.record_fulfillment_with_coins('e4000000-0000-4000-8000-000000000001',null,1::smallint,'00000000-0000-4000-8000-000000000001','ops-fulfill-1')$$,'fulfillment and earned coin are recorded atomically');
+select lives_ok($$select * from public.record_fulfillment_with_coins('e4000000-0000-4000-8000-000000000001',null,1::smallint,'00000000-0000-4000-8000-000000000001','ops-fulfill-1')$$,'fulfillment is recorded');
 select is((select sum(quantity)::integer from public.order_item_fulfillments where order_item_id='e4000000-0000-4000-8000-000000000001'),1,'one fulfilled quantity is stored');
-select is((select sum(item_quantity)::integer from public.coin_transactions where order_item_id='e4000000-0000-4000-8000-000000000001' and transaction_type='EARN'),1,'one fulfilled quantity earns one coin unit');
-select is((select sum(delta)::integer from public.coin_transactions where table_session_id='e2000000-0000-4000-8000-000000000001'),1,'ledger balance reflects fulfilled quantity only');
+select is((select sum(item_quantity)::integer from public.coin_transactions where order_item_id='e4000000-0000-4000-8000-000000000001' and transaction_type='EARN'),null::integer,'serving no longer issues coins');
+select is((select sum(delta)::integer from public.coin_transactions where table_session_id='e2000000-0000-4000-8000-000000000001'),null::integer,'ledger is unchanged by fulfillment');
 select lives_ok($$select * from public.record_fulfillment_with_coins('e4000000-0000-4000-8000-000000000001',null,1::smallint,'00000000-0000-4000-8000-000000000001','ops-fulfill-1')$$,'fulfillment retry is accepted');
-select is((select count(*) from public.coin_transactions where order_item_id='e4000000-0000-4000-8000-000000000001'),1::bigint,'retry keeps one coin transaction');
+select is((select count(*) from public.coin_transactions where order_item_id='e4000000-0000-4000-8000-000000000001'),0::bigint,'fulfillment retry creates no coin transaction');
 select lives_ok(
   $$select * from public.cancel_order_items('e2000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','[{"orderItemId":"e4000000-0000-4000-8000-000000000001","quantity":1}]','CUSTOMER_REQUEST',null,'ops-cancel-1')$$,
   'an unfulfilled remainder can be cancelled after partial fulfillment'

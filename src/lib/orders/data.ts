@@ -138,8 +138,8 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
       coinEarnPerUnit: item.coin_earn_per_unit_snapshot,
       optionSnapshot: item.option_snapshot as SetMenuOptionSnapshot,
       issuedCoinQuantity: (coinResult.data ?? [])
-        .filter((entry) => entry.transaction_type === "EARN" && entry.order_item_id === item.id)
-        .reduce((sum, entry) => sum + (entry.item_quantity ?? 0), 0),
+        .filter((entry) => entry.order_item_id === item.id && (entry.transaction_type === "EARN" || entry.transaction_type === "CORRECTION"))
+        .reduce((sum, entry) => sum + (entry.transaction_type === "EARN" ? 1 : -1) * (entry.item_quantity ?? 0), 0),
       fulfillments: (item.order_item_fulfillments ?? []).map(
         (entry): ItemFulfillment => ({
           id: entry.id,
@@ -171,6 +171,7 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
     return {
       id: entry.id,
       transactionType: entry.transaction_type,
+      orderItemId: entry.order_item_id,
       delta: entry.delta,
       itemQuantity: entry.item_quantity,
       reason: entry.reason,

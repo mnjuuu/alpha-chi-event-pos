@@ -39,7 +39,7 @@ select throws_ok(
     (select id from public.order_items where menu_item_id = '20000000-0000-4000-8000-000000000029' and order_id = (select id from public.orders where idempotency_key = 'phase5-order-0001')),
     1::smallint, '00000000-0000-4000-8000-000000000001', 'phase5-coin-too-early'
   ) $$,
-  '22023', 'coin issue exceeds fulfilled quantity', 'coins cannot be issued before fulfillment'
+  '22023', 'coin issue exceeds eligible quantity', 'manual issue cannot add coins beyond the confirmed order'
 );
 
 select results_eq(
@@ -49,21 +49,16 @@ select results_eq(
   ) $$,
   array[2], 'fulfilled liquor quantity is recorded'
 );
+select is((select sum(delta)::integer from public.coin_transactions where order_item_id = (select id from public.order_items where menu_item_id = '20000000-0000-4000-8000-000000000029' and order_id = (select id from public.orders where idempotency_key = 'phase5-order-0001')) and transaction_type = 'EARN'), 2, 'liquor earns one coin per bottle at order confirmation');
 select results_eq(
-  $$ select coin_delta from public.record_coin_issue(
-    (select id from public.order_items where menu_item_id = '20000000-0000-4000-8000-000000000029' and order_id = (select id from public.orders where idempotency_key = 'phase5-order-0001')),
-    2::smallint, '00000000-0000-4000-8000-000000000001', 'phase5-coin-issue'
+  $$ select was_created from public.place_order(
+    '98000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
+    '[{"menu_item_id":"20000000-0000-4000-8000-000000000029","quantity":2},{"menu_item_id":"20000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
+    null, 'phase5-order-0001'
   ) $$,
-  array[2], 'actual liquor coins are issued after fulfillment'
+  array[false], 'order replay is idempotent'
 );
-select results_eq(
-  $$ select was_recorded from public.record_coin_issue(
-    (select id from public.order_items where menu_item_id = '20000000-0000-4000-8000-000000000029' and order_id = (select id from public.orders where idempotency_key = 'phase5-order-0001')),
-    2::smallint, '00000000-0000-4000-8000-000000000001', 'phase5-coin-issue'
-  ) $$,
-  array[false], 'duplicate coin issue is idempotent'
-);
-select is((select count(*) from public.coin_transactions where idempotency_key = 'phase5-coin-issue'), 1::bigint, 'duplicate issue creates one ledger row');
+select is((select count(*) from public.coin_transactions ct join public.order_items oi on oi.id = ct.order_item_id join public.orders o on o.id = oi.order_id where o.idempotency_key = 'phase5-order-0001' and ct.transaction_type = 'EARN'), 2::bigint, 'order replay does not issue coins twice');
 
 select results_eq(
   $$ select coin_delta from public.adjust_coins(
@@ -103,7 +98,7 @@ select results_eq(
 );
 select is((select unit_price_snapshot from public.order_items where item_type = 'COIN_REWARD'), 0, 'coin reward is a zero-charge order item');
 select is((select coin_earn_per_unit_snapshot from public.order_items where item_type = 'COIN_REWARD'), 0::smallint, 'coin reward cannot re-earn coins');
-select is((select sum(delta)::integer from public.coin_transactions where table_session_id = '98000000-0000-4000-8000-000000000001'), -10, 'coin ledger may have a negative balance');
+select is((select sum(delta)::integer from public.coin_transactions where table_session_id = '98000000-0000-4000-8000-000000000001'), -9, 'coin ledger may have a negative balance');
 
 select results_eq(
   $$ select was_started from public.begin_checkout(

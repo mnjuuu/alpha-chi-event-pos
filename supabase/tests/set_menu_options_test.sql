@@ -87,7 +87,7 @@ select throws_ok(
     (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
     1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-early'
   ) $$,
-  '22023', 'coin issue exceeds fulfilled quantity', 'set coins cannot be issued before every component is fulfilled'
+  '22023', 'coin issue exceeds eligible quantity', 'set coins were already issued at order confirmation'
 );
 select results_eq(
   $$ select required_quantity from public.record_order_item_fulfillment(
@@ -103,21 +103,9 @@ select results_eq(
   ) $$,
   array[1], 'A set side component can be fulfilled'
 );
-select results_eq(
-  $$ select coin_delta from public.record_coin_issue(
-    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
-    1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-complete'
-  ) $$,
-  array[3], 'fully fulfilled set issues three coins'
-);
-select results_eq(
-  $$ select was_recorded from public.record_coin_issue(
-    (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic'),
-    1::smallint, '00000000-0000-4000-8000-000000000001'::uuid, 'setopt-a-issue-complete'
-  ) $$,
-  array[false], 'duplicate set coin issue is idempotent'
-);
-select is((select count(*) from public.coin_transactions where idempotency_key = 'setopt-a-issue-complete'), 1::bigint, 'duplicate set coin issue creates one ledger row');
+select is((select sum(delta)::integer from public.coin_transactions where order_item_id = (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic') and transaction_type = 'EARN'), 3, 'set earns three coins at order confirmation');
+select is((select count(*) from public.coin_transactions where order_item_id = (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic')), 1::bigint, 'serving set components issues no extra coins');
+select is((select count(*) from public.coin_transactions where order_item_id = (select oi.id from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-basic') and transaction_type = 'EARN'), 1::bigint, 'set coins are a single ledger row');
 select results_eq(
   $$ select was_created from public.place_order('e2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', '[{"menu_item_id":"20000000-0000-4000-8000-000000000001","quantity":1}]', null, 'setopt-normal-food') $$,
   array[true], 'ordinary menu orders remain valid without options'

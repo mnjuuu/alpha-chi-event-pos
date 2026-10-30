@@ -94,6 +94,7 @@ export type OrderItemCancellationRecord = {
 export type CoinTransactionRecord = {
   id: string;
   transactionType: "EARN" | "REDEEM" | "ADJUST" | "CORRECTION";
+  orderItemId: string | null;
   delta: number;
   itemQuantity: number | null;
   reason: string | null;
