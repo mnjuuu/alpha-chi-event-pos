@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CATEGORY_LABELS,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/orders/model";
 import type { CancellationReasonCode } from "@/lib/orders/input";
 import { formatWon, type TableKind } from "@/lib/tables/model";
-import { optionSelectionComplete, optionSnapshotLabel, type SetMenuOptions } from "@/lib/orders/options";
+import { missingOptionStep, optionSelectionComplete, optionSnapshotLabel, requiresOptions, type SetMenuOptions } from "@/lib/orders/options";
 import { SetOptionFields } from "./set-option-fields";
 import { CoinPanel } from "./coin-panel";
 import styles from "./order.module.css";
@@ -77,7 +78,7 @@ function MenuCard({ menu, quantity, disabled, onChange, showCoinEarn, optionFiel
         <strong>{formatWon(menu.price)}</strong>
         {showCoinEarn && menu.coinEarnPerUnit > 0 ? <small>적립 +{menu.coinEarnPerUnit}</small> : null}
       </div>
-      {quantity > 0 ? optionFields : null}
+      {quantity > 0 || requiresOptions(menu.sku) ? optionFields : null}
       <div className={styles.quantityControl} aria-label={`${menu.name} 수량`}>
         <button
           type="button"
@@ -120,6 +121,8 @@ export function OrderWorkspace({
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [toast, setToast] = useState("");
+  const [optionErrors, setOptionErrors] = useState<Record<string, boolean>>({});
+  const [orderCompleted, setOrderCompleted] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("MENU");
   const [cancelSelections, setCancelSelections] = useState<Record<string, number>>({});
   const [cancellationReason, setCancellationReason] = useState<CancellationReasonCode | "">("");
@@ -165,6 +168,13 @@ export function OrderWorkspace({
   const itemNameById = new Map(orders.flatMap((order) => order.items.map((item) => [item.id, item.name] as const)));
 
   function changeQuantity(menuId: string, delta: number) {
+    const menu = menuById.get(menuId);
+    if (delta > 0 && menu && !optionSelectionComplete(menu.sku, selections[menuId])) {
+      // Required options first: the menu is not added and the missing step is highlighted.
+      setOptionErrors((current) => ({ ...current, [menuId]: true }));
+      return;
+    }
+    if (delta > 0) setOrderCompleted(false);
     orderRetryKey.current = null;
     setCart((current) => {
       const nextQuantity = Math.max(0, Math.min(99, (current[menuId] ?? 0) + delta));
@@ -183,6 +193,10 @@ export function OrderWorkspace({
   function changeOptions(menuId: string, options: SetMenuOptions) {
     orderRetryKey.current = null;
     setSelections((current) => ({ ...current, [menuId]: options }));
+    const menu = menuById.get(menuId);
+    if (menu && optionSelectionComplete(menu.sku, options)) {
+      setOptionErrors(({ [menuId]: _cleared, ...rest }) => rest);
+    }
   }
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
@@ -215,6 +229,8 @@ export function OrderWorkspace({
       setCart({});
       setSelections({});
       setNotes("");
+      setOptionErrors({});
+      setOrderCompleted(true);
       setToast(estimatedCoins > 0 ? `주문이 완료되었습니다. 코인 ${estimatedCoins}개 적립` : "주문이 완료되었습니다.");
       setActiveTab("STATUS");
       router.refresh();
@@ -370,10 +386,15 @@ export function OrderWorkspace({
             {MENU_CATEGORIES.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}>{CATEGORY_LABELS[item]}</button>)}
           </div>
           <div className={styles.menuGrid}>
-            {filteredMenus.map((menu) => <MenuCard key={menu.id} menu={menu} quantity={cart[menu.id] ?? 0} disabled={!canMutate || pendingAction !== null} onChange={changeQuantity} showCoinEarn={tableKind !== "MEETING"} optionFields={<SetOptionFields menu={menu} menuItems={menuItems} value={selections[menu.id]} disabled={!canMutate || pendingAction !== null} onChange={(options) => changeOptions(menu.id, options)} />} />)}
+            {filteredMenus.map((menu) => <MenuCard key={menu.id} menu={menu} quantity={cart[menu.id] ?? 0} disabled={!canMutate || pendingAction !== null} onChange={changeQuantity} showCoinEarn={tableKind !== "MEETING"} optionFields={<SetOptionFields menu={menu} menuItems={menuItems} value={selections[menu.id]} disabled={!canMutate || pendingAction !== null} onChange={(options) => changeOptions(menu.id, options)} missingStep={optionErrors[menu.id] || (cart[menu.id] ?? 0) > 0 ? missingOptionStep(menu.sku, selections[menu.id]) : null} />} />)}
           </div>
           {filteredMenus.length === 0 ? <p className={styles.emptyState}>검색 결과가 없습니다.</p> : null}
-          <button className={styles.cartShortcut} type="button" onClick={() => setActiveTab("CART")}>장바구니 확인 · {cartQuantity}개</button>
+          <div className={styles.cartDock}>
+            <button className={styles.cartShortcut} type="button" onClick={() => setActiveTab("CART")}>
+              <span>장바구니 확인</span>
+              <span>{cartQuantity}개 · {formatWon(cartTotal)}</span>
+            </button>
+          </div>
         </section>
       ) : null}
 
@@ -394,6 +415,13 @@ export function OrderWorkspace({
       {message ? <p className={styles.actionMessage} role="status">{message}</p> : null}
 
       {activeTab === "STATUS" ? <>
+        {orderCompleted ? <section className={styles.orderComplete} aria-live="polite">
+          <div><strong>주문이 완료되었습니다</strong><span>장바구니는 비워졌습니다.</span></div>
+          <div className={styles.orderCompleteActions}>
+            <Link href="/tables" className={styles.homeButton} onClick={() => { setCart({}); setSelections({}); setNotes(""); }}>홈으로</Link>
+            <button type="button" onClick={() => { setOrderCompleted(false); setActiveTab("MENU"); }}>추가 주문</button>
+          </div>
+        </section> : null}
         <section className={styles.cancellationPanel} aria-labelledby="history-title">
           <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>현재 이용 회차</p><h2 id="history-title">주문 취소 및 현황</h2></div><span>{orders.length}건</span></div>
           <p className={styles.cancellationHint}>체크한 메뉴의 미제공 수량만 취소할 수 있습니다. 제공된 수량과 취소 이력은 보존됩니다.</p>

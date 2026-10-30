@@ -784,3 +784,61 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Required option missing */
+.optionMissing { border-color: #ff6b4a; background: rgb(122 50 31 / 22%); }
+.optionStepMissing { padding: 4px; border: 1px dashed #ff6b4a; border-radius: 10px; }
+.optionMissingNotice { margin: 0 0 8px; color: #ffb199; font-size: 13px; font-weight: 800; }
+
+/* Cart button stays at the bottom of the screen on the menu tab */
+.menuSection { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.cartDock {
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #11100f 70%, rgb(17 16 15 / 0%));
+}
+.cartDock .cartShortcut {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+/* Order completed */
+.orderComplete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #67a77c;
+  border-radius: 14px;
+  background: rgb(25 61 39 / 70%);
+}
+.orderComplete > div:first-child { display: grid; gap: 2px; }
+.orderComplete span { color: #c9e9d3; font-size: 13px; }
+.orderCompleteActions { display: flex; gap: 8px; flex: 1 1 220px; }
+.orderCompleteActions > * {
+  flex: 1;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #67a77c;
+  border-radius: 11px;
+  background: #1f4a30;
+  color: #fff;
+  font: inherit;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+}
+.homeButton { background: #2f6f47 !important; }

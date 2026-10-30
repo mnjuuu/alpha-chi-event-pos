@@ -41,6 +41,28 @@ export function optionSelectionComplete(sku: string, options: SetMenuOptions | u
   return true;
 }
 
+export type MissingOptionStep = "CHICKEN_FLAVOR" | "DESSERT_TYPE" | "DESSERT_ITEM";
+
+/** Which required option is still missing, or null when nothing is. */
+export function missingOptionStep(sku: string, options: SetMenuOptions | undefined): MissingOptionStep | null {
+  if (sku === "SET-A") return options && "chickenFlavor" in options ? null : "CHICKEN_FLAVOR";
+  if (sku === "SET-F") {
+    if (!options || !("dessertType" in options)) return "DESSERT_TYPE";
+    return options.dessertMenuItemId ? null : "DESSERT_ITEM";
+  }
+  return null;
+}
+
+export function requiresOptions(sku: string): boolean {
+  return sku === "SET-A" || sku === "SET-F";
+}
+
+export const MISSING_OPTION_LABELS: Record<MissingOptionStep, string> = {
+  CHICKEN_FLAVOR: "치킨 맛",
+  DESSERT_TYPE: "디저트 유형",
+  DESSERT_ITEM: "디저트 세부 메뉴",
+};
+
 export function optionSnapshotLabel(option: SetMenuOptionSnapshot): string | null {
   if (option.kind === "A_CHICKEN" && option.chickenFlavorLabel) return `치킨 맛: ${option.chickenFlavorLabel}`;
   if (option.kind === "F_DESSERT" && option.dessertTypeLabel && option.dessertMenuName) {
