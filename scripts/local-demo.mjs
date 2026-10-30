@@ -193,7 +193,7 @@ async function createFixture(db, credentials) {
 
   const openOrder = await expectOk(db.rpc("place_order", {
     p_table_session_id: ids.sessions[0], p_staff_id: ids.staff,
-    p_items: [{ menu_item_id: "20000000-0000-4000-8000-000000000001", quantity: 2 }],
+    p_items: [{ menu_item_id: "20000000-0000-4000-8000-000000000034", quantity: 2 }],
     p_notes: "[DEMO] 한 개 먼저 제공", p_idempotency_key: "demo-open-order-v1",
   }), "create open demo order");
   const openOrderId = openOrder[0].order_id;
@@ -210,7 +210,7 @@ async function createFixture(db, credentials) {
   await expectOk(db.rpc("place_order", {
     p_table_session_id: ids.sessions[1], p_staff_id: ids.staff,
     p_items: [
-      { menu_item_id: "20000000-0000-4000-8000-000000000002", quantity: 1 },
+      { menu_item_id: "20000000-0000-4000-8000-000000000035", quantity: 1 },
       { menu_item_id: "20000000-0000-4000-8000-000000000029", quantity: 2 },
     ],
     p_notes: "[DEMO] 결제 완료 표본", p_idempotency_key: "demo-paid-order-v1",

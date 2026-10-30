@@ -76,7 +76,10 @@ values
   ('20000000-0000-4000-8000-000000000030', 'ALCOHOL-BEER', '맥주', 'ALCOHOL', 5000, 1, 7),
   ('20000000-0000-4000-8000-000000000031', 'DRINK-COLA', '콜라', 'DRINK', 2000, 0, 5),
   ('20000000-0000-4000-8000-000000000032', 'DRINK-CIDER', '사이다', 'DRINK', 2000, 0, 5),
-  ('20000000-0000-4000-8000-000000000033', 'DRINK-FANTA', '환타', 'DRINK', 2000, 0, 5)
+  ('20000000-0000-4000-8000-000000000033', 'DRINK-FANTA', '환타', 'DRINK', 2000, 0, 5),
+  ('20000000-0000-4000-8000-000000000034', 'FOOD-023', '직화양념곱창', 'FOOD', 16400, 1, null),
+  ('20000000-0000-4000-8000-000000000035', 'FOOD-024', '양념벌집껍데기', 'FOOD', 10900, 1, null),
+  ('20000000-0000-4000-8000-000000000036', 'FOOD-025', '직화똥집', 'FOOD', 15400, 1, null)
 on conflict (id) do update set
   sku = excluded.sku,
   name = excluded.name,
@@ -86,6 +89,10 @@ on conflict (id) do update set
   coin_redeem_cost = excluded.coin_redeem_cost,
   is_active = true,
   updated_at = now();
+
+-- Removed from the event lineup: hidden, not deleted.
+update public.menu_items set is_active = false, updated_at = now()
+where sku in ('FOOD-001', 'FOOD-002');
 
 insert into public.menu_set_components (set_menu_item_id, component_menu_item_id, quantity)
 values

@@ -1,9 +1,11 @@
 begin;
-select plan(10);
+select plan(12);
 
 select is((select count(*) from public.staff), 0::bigint, 'preview seed contains no staff identities');
 select is((select count(*) from public.physical_tables), 21::bigint, '21 physical tables are seeded');
-select is((select count(*) from public.menu_items), 33::bigint, '33 menu items are seeded');
+select is((select count(*) from public.menu_items), 36::bigint, '36 menu items are seeded');
+select is((select count(*) from public.menu_items where sku in ('FOOD-001','FOOD-002') and not is_active), 2::bigint, 'removed bulgogi menus are hidden, not deleted');
+select is((select string_agg(name || ':' || price, ',' order by sku) from public.menu_items where sku in ('FOOD-023','FOOD-024','FOOD-025') and is_active), '직화양념곱창:16400,양념벌집껍데기:10900,직화똥집:15400', 'new menus are active with event prices');
 select is((select count(*) from public.menu_items where category = 'SET'), 6::bigint, '6 set menus are seeded');
 select ok(
   (select bool_and(coin_redeem_cost = 3) from public.menu_items where category = 'SET'),

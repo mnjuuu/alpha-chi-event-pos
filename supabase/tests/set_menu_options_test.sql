@@ -1,4 +1,7 @@
 begin;
+-- Fixture: these scenarios were written around FOOD-001/002, which are now
+-- hidden from the lineup. Re-enable them inside this rolled-back test only.
+update public.menu_items set is_active = true where sku in ('FOOD-001', 'FOOD-002');
 select plan(28);
 
 select is((select count(*) from public.menu_items where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost = 3), 6::bigint, 'all six set menus earn three coins and cost three coins to redeem');

@@ -1,4 +1,7 @@
 begin;
+-- Fixture: these scenarios were written around FOOD-001/002, which are now
+-- hidden from the lineup. Re-enable them inside this rolled-back test only.
+update public.menu_items set is_active = true where sku in ('FOOD-001', 'FOOD-002');
 select plan(40);
 
 select ok(not has_function_privilege('anon', 'public.complete_checkout(uuid,integer,boolean,uuid,text)', 'execute'), 'anon cannot complete checkout');

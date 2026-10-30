@@ -98,7 +98,7 @@ select set_config(
 
 select is((select count(*) from public.staff), 1::bigint, 'verified staff can read only their own profile');
 select is((select count(*) from public.staff_sessions), 1::bigint, 'verified staff can read only their own session');
-select is((select count(*) from public.menu_items), 33::bigint, 'verified staff can read menu data');
+select is((select count(*) from public.menu_items), 36::bigint, 'verified staff can read menu data');
 select is((select count(*) from public.orders where id = '92000000-0000-4000-8000-000000000001'), 1::bigint, 'verified staff can read operational orders');
 select is((select count(*) from public.payments where id = '93000000-0000-4000-8000-000000000001'), 1::bigint, 'verified staff can read operational payments');
 select is((select count(*) from public.benefit_coin_reclaims), 1::bigint, 'verified staff can read physical coin reclaim audit');

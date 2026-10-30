@@ -1,4 +1,7 @@
 begin;
+-- Fixture: these scenarios were written around FOOD-001/002, which are now
+-- hidden from the lineup. Re-enable them inside this rolled-back test only.
+update public.menu_items set is_active = true where sku in ('FOOD-001', 'FOOD-002');
 select plan(43);
 
 select ok(not has_function_privilege('anon', 'public.create_meeting_reservation(uuid,timestamptz,text,smallint,integer,boolean,jsonb,uuid,text)', 'execute'), 'anon cannot create meeting reservations');
