@@ -18,8 +18,8 @@ const ZONES = [
   { value: "ALL", label: "전체" },
   { value: "D", label: "1–4번" },
   { value: "C", label: "5–13번" },
-  { value: "B", label: "14–15번" },
-  { value: "A", label: "16–21번" },
+  { value: "A", label: "14–19번" },
+  { value: "B", label: "20–21번" },
   { value: "MEETING", label: "미팅" },
 ] as const;
 
