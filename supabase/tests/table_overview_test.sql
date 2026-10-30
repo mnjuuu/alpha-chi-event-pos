@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(16);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -136,6 +136,20 @@ select is(
   (select session_round from public.table_overview where code = 'D01'),
   2,
   'round counts started non-cancelled table sessions and excludes cancelled sessions'
+);
+select is(
+  (select fulfillment_status from public.table_service_overview where physical_table_id = '10000000-0000-4000-8000-000000000001'),
+  'PENDING'::text,
+  'an ordered but unfulfilled table is shown as pending'
+);
+select is(
+  (select fulfillment_status from public.table_service_overview where physical_table_id = '10000000-0000-4000-8000-000000000003'),
+  'EMPTY'::text,
+  'a table without an active session is shown as empty'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.table_service_overview', 'select'),
+  'verified operators can query the service status view'
 );
 select is(
   (select display_status from public.table_overview where code = 'D02'),

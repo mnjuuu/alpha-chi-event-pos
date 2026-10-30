@@ -58,6 +58,12 @@ function TableContents({ table, nowMs, compact = false }: { table: TableOverview
   );
 }
 
+function fulfillmentClass(table: TableOverview) {
+  if (table.fulfillmentStatus === "PENDING") return styles.servicePending;
+  if (table.fulfillmentStatus === "COMPLETE") return styles.serviceComplete;
+  return styles.serviceEmpty;
+}
+
 export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; renderedAt: string }) {
   const [view, setView] = useState<"map" | "list">("map");
   const [zone, setZone] = useState("ALL");
@@ -93,6 +99,11 @@ export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; rend
           ))}
         </div>
       </div>
+      <div className={styles.serviceLegend} aria-label="메뉴 제공 상태 범례">
+        <span><i className={styles.legendEmpty} />빈 테이블</span>
+        <span><i className={styles.legendComplete} />제공 완료</span>
+        <span><i className={styles.legendPending} />제공 대기</span>
+      </div>
 
       {view === "map" ? (
         <div className={styles.mapScroller}>
@@ -114,7 +125,7 @@ export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; rend
                 <Link
                   key={table.id}
                   href={`/tables/${table.code}`}
-                  className={`${styles.mapTable} ${styles[table.displayStatus.toLowerCase()]} ${
+                  className={`${styles.mapTable} ${fulfillmentClass(table)} ${
                     table.kind === "MEETING" ? styles.meetingTable : ""
                   } ${selected ? "" : styles.dimmed}`}
                   style={position}
@@ -132,7 +143,7 @@ export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; rend
             <Link
               key={table.id}
               href={`/tables/${table.code}`}
-              className={`${styles.listTable} ${styles[table.displayStatus.toLowerCase()]}`}
+              className={`${styles.listTable} ${fulfillmentClass(table)}`}
             >
               <TableContents table={table} nowMs={nowMs} />
               <span className={styles.capacity}>{table.capacity}인석</span>

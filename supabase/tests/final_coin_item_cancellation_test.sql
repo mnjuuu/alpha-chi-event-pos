@@ -116,7 +116,7 @@ select throws_ok(
     'f2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
     '[{"orderItemId":"f4000000-0000-4000-8000-000000000002","quantity":1}]',
     'CUSTOMER_REQUEST', null, 'cancel-items-fulfilled-1') $$,
-  '55000', 'fulfilled item cancellation requires administrator correction', 'fulfilled item cancellation is blocked'
+  '55000', 'cancellation quantity exceeds unfulfilled quantity', 'already fulfilled quantity cannot be cancelled'
 );
 
 insert into public.benefit_applications(id, table_session_id, benefit_type, amount, applied_by_staff_id, idempotency_key)
@@ -128,7 +128,7 @@ select throws_ok(
     'f2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
     '[{"orderItemId":"f4000000-0000-4000-8000-000000000003","quantity":1}]',
     'CUSTOMER_REQUEST', null, 'cancel-items-benefit-1') $$,
-  '55000', 'item with active benefit requires benefit revocation first', 'active-benefit allocation is protected'
+  '55000', 'cancellation quantity exceeds unfulfilled quantity', 'active-benefit allocation is protected'
 );
 select throws_ok(
   $$ select * from public.cancel_order_items(
@@ -143,7 +143,7 @@ select throws_ok(
     'f2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
     '[{"orderItemId":"f4000000-0000-4000-8000-000000000003","quantity":1},{"orderItemId":"f4000000-0000-4000-8000-000000000002","quantity":1}]',
     'CUSTOMER_REQUEST', null, 'cancel-items-atomic-fail') $$,
-  '55000', 'fulfilled item cancellation requires administrator correction', 'one invalid selected item aborts the entire batch'
+  '55000', 'cancellation quantity exceeds unfulfilled quantity', 'one invalid selected item aborts the entire batch'
 );
 select is((select cancelled_quantity from public.order_items where id = 'f4000000-0000-4000-8000-000000000003'), 0::smallint, 'atomic failure does not cancel another selected item');
 select is((select count(*) from public.order_item_cancellation_batches where idempotency_key = 'cancel-items-atomic-fail'), 0::bigint, 'atomic failure leaves no audit batch');

@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fulfilledItemQuantity, type MenuItem, type OrderRecord } from "@/lib/orders/model";
+import { formatOrderTime, fulfilledItemQuantity, type CoinTransactionRecord, type MenuItem, type OrderRecord } from "@/lib/orders/model";
 import { optionSelectionComplete, type SetMenuOptions } from "@/lib/orders/options";
 import { SetOptionFields } from "./set-option-fields";
 import styles from "./order.module.css";
 
-export function CoinPanel({ tableSessionId, canMutate, menuItems, orders, coinBalance }: {
+export function CoinPanel({ tableSessionId, canMutate, menuItems, orders, coinBalance, coinTransactions }: {
   tableSessionId: string; canMutate: boolean; menuItems: MenuItem[]; orders: OrderRecord[]; coinBalance: number;
+  coinTransactions: CoinTransactionRecord[];
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -52,6 +53,25 @@ export function CoinPanel({ tableSessionId, canMutate, menuItems, orders, coinBa
         <button type="button" disabled={!canMutate || pending || !optionSelectionComplete(menu.sku, redemptionOptions[menu.id])} onClick={() => request("/api/coins/redeem", { tableSessionId, menuItemId: menu.id, quantity: 1, options: redemptionOptions[menu.id] }, `${menu.name}을(를) 교환했습니다.`)}>1개 교환</button>
       </div>)}<p>잔액이 부족해도 교환 가능하며 원장은 음수가 될 수 있습니다.</p></div>
       <div><h3>수동 조정</h3><input type="number" value={delta} onChange={(event) => { retryKey.current = null; setDelta(event.target.value); }} placeholder="예: -1 또는 2" /><input value={reason} maxLength={200} onChange={(event) => { retryKey.current = null; setReason(event.target.value); }} placeholder="필수 사유" /><button type="button" disabled={!canMutate || pending || !Number.isInteger(Number(delta)) || Number(delta) === 0 || reason.trim().length < 2} onClick={() => request("/api/coins/adjust", { tableSessionId, delta: Number(delta), reason }, "코인 원장 조정을 기록했습니다.")}>조정 기록</button></div>
+    </div>
+    <div className={styles.ledgerList} aria-label="코인 거래 내역">
+      <h3>거래 내역</h3>
+      {coinTransactions.length === 0 ? <p className={styles.emptyState}>아직 코인 거래가 없습니다.</p> : (
+        <ul>
+          {coinTransactions.map((transaction) => (
+            <li key={transaction.id}>
+              <span>
+                <strong>{({ EARN: "지급", REDEEM: "사용", CORRECTION: "회수", ADJUST: "수동 조정" } as const)[transaction.transactionType]}</strong>
+                <small>{transaction.reason ?? "사유 없음"} · {transaction.staffName}</small>
+              </span>
+              <span>
+                <b className={transaction.delta > 0 ? styles.positiveCoin : styles.negativeCoin}>{transaction.delta > 0 ? "+" : ""}{transaction.delta}C</b>
+                <small>{formatOrderTime(transaction.createdAt)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
     {message ? <p className={styles.actionMessage} role="status">{message}</p> : null}
   </section>;

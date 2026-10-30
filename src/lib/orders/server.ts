@@ -100,7 +100,7 @@ export async function recordFulfillment(input: FulfillmentInput, staffId: string
     p_idempotency_key: input.idempotencyKey,
   };
   const { data, error } = await retryIdempotentRpc(() =>
-    admin.rpc("record_order_item_fulfillment", args),
+    admin.rpc("record_fulfillment_with_coins", args),
   );
   if (error) throw operationError(error, "제공 상태 저장 중 오류가 발생했습니다.");
   const result = (

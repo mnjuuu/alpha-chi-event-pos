@@ -5,7 +5,6 @@ import { getOrderWorkspaceData } from "@/lib/orders/data";
 import { formatWon } from "@/lib/tables/model";
 import { getTableOverviewByCode } from "@/lib/tables/overview";
 import { OrderWorkspace } from "./order-workspace";
-import { CoinPanel } from "./coin-panel";
 import styles from "./order.module.css";
 
 export const dynamic = "force-dynamic";
@@ -51,11 +50,9 @@ export default async function OrderPage({ params }: { params: Promise<{ tableId:
         menuItems={data.menuItems}
         orders={data.orders}
         cancellations={data.cancellations}
+        coinBalance={data.coinBalance}
+        coinTransactions={data.coinTransactions}
       />
-      {table.kind === "GENERAL" ? (
-        <CoinPanel tableSessionId={table.activeSessionId} canMutate={canMutate}
-          menuItems={data.menuItems} orders={data.orders} coinBalance={data.coinBalance} />
-      ) : null}
     </main>
   );
 }

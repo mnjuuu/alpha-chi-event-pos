@@ -99,6 +99,23 @@
   scrollbar-width: thin;
 }
 
+.serviceLegend {
+  max-width: 1180px;
+  margin: 0 auto 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px 14px;
+  color: #c8bdb3;
+  font-size: 12px;
+}
+
+.serviceLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.serviceLegend i { width: 11px; height: 11px; border-radius: 3px; }
+.legendEmpty { background: #5b5b5b; }
+.legendComplete { background: #34734c; }
+.legendPending { background: #a45c28; }
+
 .segmented,
 .zoneFilters {
   display: flex;
@@ -209,6 +226,9 @@
 .reserved { border-color: #8f78c7; background: #342b4b; }
 .occupied { border-color: #cf803c; background: #4a2f1f; }
 .checkout_pending { border-color: #db5f5f; background: #512525; }
+.serviceEmpty { border-color: #777; background: #3b3b3b; }
+.serviceComplete { border-color: #5ca477; background: #214d31; }
+.servicePending { border-color: #e2944f; background: #70401f; }
 
 .tableCode {
   min-width: 0;
@@ -387,6 +407,25 @@
 .notice {
   padding-top: 4px;
   border-top: 1px solid rgb(255 255 255 / 16%);
+}
+
+.actionPanel {
+  display: grid;
+  gap: 16px;
+}
+
+.actionPanel p {
+  margin-bottom: 0;
+}
+
+.actionPanel > :last-child:not(.errorMessage) {
+  margin-top: 8px;
+}
+
+.actionPanel > button.primaryButton {
+  border: 2px solid #f0aa74;
+  background: #3f2a22;
+  color: #ffd7bb;
 }
 
 .primaryButton {

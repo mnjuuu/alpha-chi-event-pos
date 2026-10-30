@@ -2,6 +2,7 @@ export const TABLE_STATUSES = ["EMPTY", "RESERVED", "OCCUPIED", "CHECKOUT_PENDIN
 
 export type TableDisplayStatus = (typeof TABLE_STATUSES)[number];
 export type TableKind = "GENERAL" | "MEETING";
+export type TableFulfillmentStatus = "EMPTY" | "COMPLETE" | "PENDING";
 
 export type TableOverview = {
   id: string;
@@ -24,6 +25,7 @@ export type TableOverview = {
   nextReservationId: string | null;
   nextReservationAt: string | null;
   displayStatus: TableDisplayStatus;
+  fulfillmentStatus: TableFulfillmentStatus;
 };
 
 export type TableOverviewRow = {
@@ -53,7 +55,7 @@ function isTableStatus(value: string): value is TableDisplayStatus {
   return TABLE_STATUSES.some((status) => status === value);
 }
 
-export function mapTableOverview(row: TableOverviewRow): TableOverview {
+export function mapTableOverview(row: TableOverviewRow, fulfillmentStatus: TableFulfillmentStatus = "EMPTY"): TableOverview {
   if (!isTableStatus(row.display_status)) {
     throw new Error(`Unknown table display status: ${row.display_status}`);
   }
@@ -79,6 +81,7 @@ export function mapTableOverview(row: TableOverviewRow): TableOverview {
     nextReservationId: row.next_reservation_id,
     nextReservationAt: row.next_reservation_at,
     displayStatus: row.display_status,
+    fulfillmentStatus,
   };
 }
 

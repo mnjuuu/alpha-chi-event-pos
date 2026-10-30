@@ -8,6 +8,7 @@
 }
 
 .header,
+.workspaceTabs,
 .workspace,
 .history,
 .cancellationPanel,
@@ -16,6 +17,30 @@
 .actionMessage {
   width: min(1180px, 100%);
   margin-inline: auto;
+}
+
+.workspaceTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.workspaceTabs button {
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid #514944;
+  border-radius: 11px;
+  background: #23201e;
+  color: #d7ccc3;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.workspaceTabs button[aria-selected="true"] {
+  border-color: #ff8151;
+  background: #7a321f;
+  color: #fff;
 }
 
 .header {
@@ -104,6 +129,13 @@
 }
 
 .menuSection,
+.cart {
+  box-sizing: border-box;
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+
+.menuSection,
 .history,
 .cancellationPanel,
 .cancellationHistory {
@@ -111,9 +143,21 @@
 }
 
 .cart {
-  position: sticky;
-  top: 16px;
+  position: static;
   padding: 20px;
+}
+
+.cartShortcut,
+.fulfillConfirm {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 1px solid #e46838;
+  border-radius: 11px;
+  background: #7a321f;
+  color: #fff;
+  font-weight: 900;
+  cursor: pointer;
 }
 
 .cart h2 {
@@ -301,6 +345,17 @@
   padding: 8px 0;
   border-bottom: 1px solid #332e2a;
 }
+
+.cartRowActions {
+  min-width: 150px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.cartRowActions .quantityControl {
+  width: 132px;
+}
 .cartList li > span, .orderItems li > span { min-width: 0; overflow-wrap: anywhere; }
 .cartList small, .orderItems small { display: block; margin-top: 4px; color: #ffbd92; font-size: 11px; }
 
@@ -359,6 +414,24 @@
   border: 1px solid #477b5b;
   background: #1d3b2a;
   color: #c8f1d6;
+}
+
+.orderToast {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  max-width: min(320px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+  padding: 14px 20px;
+  border: 1px solid #67a77c;
+  border-radius: 13px;
+  background: rgb(25 61 39 / 96%);
+  box-shadow: 0 16px 50px rgb(0 0 0 / 45%);
+  color: #e4ffec;
+  font-weight: 900;
+  text-align: center;
+  pointer-events: none;
 }
 
 .history {
@@ -523,6 +596,22 @@
 .coinActions button:disabled { cursor: not-allowed; opacity: .45; }
 .redemptionItem { display: grid; gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #403934; }
 
+.ledgerList { margin-top: 18px; }
+.ledgerList ul { list-style: none; margin: 0; padding: 0; }
+.ledgerList li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid #39332f; }
+.ledgerList li > span { display: grid; gap: 4px; }
+.ledgerList li > span:last-child { justify-items: end; text-align: right; }
+.ledgerList small { color: #bcb0a6; overflow-wrap: anywhere; }
+.positiveCoin { color: #91d3a5; }
+.negativeCoin { color: #ffad9f; }
+
+.fulfillmentBatch { display: grid; gap: 9px; }
+.fulfillmentBatch > label { min-height: 58px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #403934; border-radius: 11px; background: #211e1c; }
+.fulfillmentBatch input { width: 22px; height: 22px; accent-color: #df7048; }
+.fulfillmentBatch span { display: grid; gap: 3px; min-width: 0; }
+.fulfillmentBatch small { color: #bcb0a6; }
+.fulfillmentBatch select { min-width: 58px; min-height: 42px; border: 1px solid #514944; border-radius: 8px; background: #2b2724; color: #fff; }
+
 .emptyState {
   color: #a99f96;
   text-align: center;
@@ -644,6 +733,16 @@
     align-items: flex-end;
   }
 
+  .workspaceTabs {
+    grid-template-columns: repeat(5, minmax(92px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .workspaceTabs button {
+    min-height: 48px;
+  }
+
   .mapLink {
     padding-inline: 12px;
   }
@@ -660,6 +759,9 @@
   .menuGrid {
     grid-template-columns: 1fr;
   }
+
+  .cartList li { align-items: flex-start; }
+  .cartRowActions { min-width: 132px; }
 
   .menuCard {
     min-height: 0;

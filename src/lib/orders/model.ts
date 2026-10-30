@@ -91,6 +91,33 @@ export type OrderItemCancellationRecord = {
   items: { orderItemId: string; quantity: number }[];
 };
 
+export type CoinTransactionRecord = {
+  id: string;
+  transactionType: "EARN" | "REDEEM" | "ADJUST" | "CORRECTION";
+  delta: number;
+  itemQuantity: number | null;
+  reason: string | null;
+  createdAt: string;
+  staffName: string;
+};
+
+export function cancellableItemQuantity(item: OrderItem, menu: MenuItem | undefined): number {
+  const activeQuantity = item.quantity - item.cancelledQuantity;
+  if (!menu || activeQuantity <= 0) return 0;
+  if (menu.category !== "SET") {
+    return Math.max(0, activeQuantity - fulfilledItemQuantity(item, menu));
+  }
+
+  const components = effectiveSetComponents(item, menu);
+  const minimumKeptQuantity = components.reduce((maximum, component) => {
+    const fulfilled = item.fulfillments
+      .filter((entry) => entry.componentMenuItemId === component.menuItemId)
+      .reduce((sum, entry) => sum + entry.quantity, 0);
+    return Math.max(maximum, Math.ceil(fulfilled / component.quantity));
+  }, 0);
+  return Math.max(0, activeQuantity - minimumKeptQuantity);
+}
+
 export type FulfillmentLine = {
   key: string;
   orderItemId: string;

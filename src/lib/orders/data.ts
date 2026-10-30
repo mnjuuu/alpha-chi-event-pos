@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import type { ItemFulfillment, MenuItem, MenuSetComponent, OrderItem, OrderItemCancellationRecord, OrderRecord } from "./model";
+import type { CoinTransactionRecord, ItemFulfillment, MenuItem, MenuSetComponent, OrderItem, OrderItemCancellationRecord, OrderRecord } from "./model";
 import type { SetMenuOptionSnapshot } from "./options";
 
 type MenuRow = {
@@ -54,6 +54,7 @@ export type OrderWorkspaceData = {
   orders: OrderRecord[];
   cancellations: OrderItemCancellationRecord[];
   coinBalance: number;
+  coinTransactions: CoinTransactionRecord[];
 };
 
 export async function getOrderWorkspaceData(tableSessionId: string): Promise<OrderWorkspaceData> {
@@ -77,7 +78,10 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
       )
       .eq("table_session_id", tableSessionId)
       .order("created_at", { ascending: false }),
-    supabase.from("coin_transactions").select("delta, order_item_id, item_quantity, transaction_type").eq("table_session_id", tableSessionId),
+    supabase.from("coin_transactions")
+      .select("id, delta, order_item_id, item_quantity, transaction_type, reason, created_at, created_by:staff!coin_transactions_created_by_staff_id_fkey(display_name)")
+      .eq("table_session_id", tableSessionId)
+      .order("created_at", { ascending: false }),
     supabase
       .from("order_item_cancellation_batches")
       .select("id, reason_code, reason_detail, created_at, cancelled_by:staff!order_item_cancellation_batches_cancelled_by_staff_id_fkey(display_name), order_item_cancellations(order_item_id, quantity)")
@@ -162,5 +166,24 @@ export async function getOrderWorkspaceData(tableSessionId: string): Promise<Ord
     };
   });
 
-  return { menuItems, orders, cancellations, coinBalance: (coinResult.data ?? []).reduce((sum, entry) => sum + entry.delta, 0) };
+  const coinTransactions: CoinTransactionRecord[] = (coinResult.data ?? []).map((entry) => {
+    const actor = Array.isArray(entry.created_by) ? entry.created_by[0] : entry.created_by;
+    return {
+      id: entry.id,
+      transactionType: entry.transaction_type,
+      delta: entry.delta,
+      itemQuantity: entry.item_quantity,
+      reason: entry.reason,
+      createdAt: entry.created_at,
+      staffName: actor?.display_name ?? "직원",
+    };
+  });
+
+  return {
+    menuItems,
+    orders,
+    cancellations,
+    coinBalance: (coinResult.data ?? []).reduce((sum, entry) => sum + entry.delta, 0),
+    coinTransactions,
+  };
 }
