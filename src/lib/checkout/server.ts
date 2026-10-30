@@ -13,6 +13,9 @@ function mapped(error: RpcError, fallback: string) {
   const message = error?.message ?? "";
   if (message.includes("changed during checkout")) return new CheckoutOperationError(409, "결제 정보가 변경되었습니다. 새로고침 후 다시 확인해 주세요.");
   if (message.includes("two eligible liquor")) return new CheckoutOperationError(409, "확정된 소주·맥주가 합계 2병 이상 필요합니다.");
+  if (message.includes("jackpot already applied")) return new CheckoutOperationError(409, "잭팟 777은 이미 적용되었습니다.");
+  if (message.includes("jackpot already covers") || message.includes("jackpot cannot combine")) return new CheckoutOperationError(409, "잭팟 777과 소주·맥주 2병 서비스는 함께 적용할 수 없습니다.");
+  if (message.includes("jackpot requires")) return new CheckoutOperationError(409, "확정된 소주·병맥주 주문이 없습니다.");
   if (message.includes("member benefit already")) return new CheckoutOperationError(409, "회원 혜택은 한 가지만 적용할 수 있습니다.");
   if (message.includes("physical coin reclaim confirmation")) return new CheckoutOperationError(409, "실물 코인 회수를 완료한 후 직원이 확인해 주세요.");
   if (message.includes("no physical coin reclaim")) return new CheckoutOperationError(409, "회수할 실물 코인이 없습니다.");
@@ -48,6 +51,18 @@ export const reopenCheckout = (tableSessionId: string, reason: string, staffId: 
 
 export const cancelEmptySeating = (tableSessionId: string, staffId: string) =>
   rpc("cancel_empty_table_session", { p_table_session_id: tableSessionId, p_staff_id: staffId }, "착석 취소 중 오류가 발생했습니다.");
+
+export const applyJackpot777 = (tableSessionId: string, idempotencyKey: string, staffId: string) =>
+  rpc("apply_jackpot_777", { p_table_session_id: tableSessionId, p_staff_id: staffId, p_idempotency_key: idempotencyKey }, "잭팟 777 적용 중 오류가 발생했습니다.");
+
+export const cancelItemsInCheckout = (
+  input: { tableSessionId: string; items: { orderItemId: string; quantity: number }[]; reasonCode: string; reasonDetail: string | null; idempotencyKey: string },
+  staffId: string,
+) =>
+  rpc("cancel_items_in_checkout", {
+    p_table_session_id: input.tableSessionId, p_staff_id: staffId, p_items: input.items,
+    p_reason_code: input.reasonCode, p_reason_detail: input.reasonDetail, p_idempotency_key: input.idempotencyKey,
+  }, "결제 화면 메뉴 취소 중 오류가 발생했습니다.");
 
 export const applyLiquorService = (tableSessionId: string, idempotencyKey: string, staffId: string) =>
   rpc("apply_member_liquor_service", { p_table_session_id: tableSessionId, p_staff_id: staffId, p_idempotency_key: idempotencyKey }, "회원 혜택 적용 중 오류가 발생했습니다.");

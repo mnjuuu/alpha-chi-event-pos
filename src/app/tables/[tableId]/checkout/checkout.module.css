@@ -26,4 +26,16 @@
 .reopen input { min-height: 44px; padding: 0 11px; border: 1px solid #514944; border-radius: 9px; background: #211e1c; color: #fff; }
 .reopen button { align-self: end; }
 .message { padding: 12px; border: 1px solid #477b5b; border-radius: 10px; background: #1d3b2a; color: #c8f1d6; }
+.linesHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cancelReason { display: flex; align-items: center; gap: 8px; color: #c8bdb3; font-size: 13px; font-weight: 700; }
+.cancelReason select { min-height: 40px; padding: 0 10px; border: 1px solid #514944; border-radius: 9px; background: #211e1c; color: #fff; font: inherit; }
+.lines { margin: 12px 0 0; padding: 0; list-style: none; }
+.lines li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #332e2a; }
+.lineInfo { display: grid; gap: 3px; min-width: 0; }
+.lineInfo span { color: #bcb0a6; font-size: 13px; }
+.lineSide { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.lineSide button { min-height: 40px; padding: 0 12px; border: 1px solid #7a4a3a; border-radius: 9px; background: #2a1d18; color: #ffc9b5; font: inherit; font-weight: 800; cursor: pointer; }
+.lineSide button:disabled { opacity: .48; cursor: not-allowed; }
+.lineCancelled { opacity: .5; }
+.lineCancelled strong { text-decoration: line-through; }
 @media (max-width: 620px) { .benefit { align-items: stretch; flex-direction: column; } .reopen { grid-template-columns: 1fr; } }
