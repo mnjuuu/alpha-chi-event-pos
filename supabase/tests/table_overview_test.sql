@@ -116,7 +116,7 @@ select set_config(
   true
 );
 
-select is((select count(*) from public.table_overview), 21::bigint, 'verified staff sees 21 table summaries');
+select is((select count(*) from public.table_overview), 23::bigint, 'verified staff sees 23 table summaries');
 select is(
   (select display_status from public.table_overview where code = 'D01'),
   'OCCUPIED'::text,

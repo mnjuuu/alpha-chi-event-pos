@@ -136,3 +136,10 @@ export function compareTableLabels(a: { label: string }, b: { label: string }): 
   const bn = /^\d+$/.test(b.label) ? Number(b.label) : Number.POSITIVE_INFINITY;
   return an !== bn ? an - bn : a.label.localeCompare(b.label);
 }
+
+/** Tables 14–21 are round tables on the floor plan. */
+export function isRoundTable(table: { kind: TableKind; label: string }): boolean {
+  if (table.kind !== "GENERAL" || !/^\d+$/.test(table.label)) return false;
+  const n = Number(table.label);
+  return n >= 14 && n <= 21;
+}

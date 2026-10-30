@@ -8,6 +8,7 @@ import {
   formatElapsedTime,
   formatReservationTime,
   formatWon,
+  isRoundTable,
   tableDisplayName,
   type TableOverview,
 } from "@/lib/tables/model";
@@ -18,7 +19,7 @@ const ZONES = [
   { value: "D", label: "1–4번" },
   { value: "C", label: "5–13번" },
   { value: "B", label: "14–15번" },
-  { value: "A", label: "16–19번" },
+  { value: "A", label: "16–21번" },
   { value: "MEETING", label: "미팅" },
 ] as const;
 
@@ -128,7 +129,7 @@ export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; rend
                   href={`/tables/${table.code}`}
                   className={`${styles.mapTable} ${fulfillmentClass(table)} ${
                     table.kind === "MEETING" ? styles.meetingTable : ""
-                  } ${selected ? "" : styles.dimmed}`}
+                  } ${isRoundTable(table) ? styles.roundTable : ""} ${selected ? "" : styles.dimmed}`}
                   style={position}
                   aria-label={`${tableDisplayName(table.label)} 테이블, ${table.sessionRound !== null ? `${table.sessionRound}회차, ` : ""}${STATUS_META[table.displayStatus].label}, 경과 ${table.activeSessionId ? formatElapsedTime(table.openedAt, nowMs) : "없음"}, 미결제 ${table.activeSessionId ? formatWon(table.unpaidAmount) : "없음"}, 코인 ${table.activeSessionId ? `${table.coinBalance}개` : "없음"}`}
                 >

@@ -145,7 +145,7 @@
 .mapCanvas {
   position: relative;
   width: max(760px, 100%);
-  aspect-ratio: 1.35;
+  aspect-ratio: 1.1;
   min-height: 560px;
   background:
     linear-gradient(90deg, transparent 25%, rgb(255 255 255 / 3%) 25% 75%, transparent 75%),
@@ -216,6 +216,20 @@
 
 .meetingTable {
   border-radius: 6px;
+}
+
+/* Round tables (14–21): always a true circle, content kept inside it. */
+.roundTable {
+  height: auto !important;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 4px;
+  gap: 0;
+}
+
+.roundTable .tableRuntime,
+.roundTable .tableMetrics {
+  gap: 3px;
 }
 
 .dimmed {
