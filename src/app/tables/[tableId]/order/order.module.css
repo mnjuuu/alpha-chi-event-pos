@@ -842,3 +842,12 @@
   cursor: pointer;
 }
 .homeButton { background: #2f6f47 !important; }
+
+/* Per-card "담기" */
+.addRow { display: flex; gap: 8px; align-items: stretch; }
+.addRow .quantityControl { flex: 1 1 auto; }
+.addButton { flex: 0 0 auto; min-width: 84px; min-height: 44px; padding: 0 16px; border: 1px solid #e46838; border-radius: 10px; background: #7a321f; color: #fff; font-weight: 900; cursor: pointer; }
+.addButton:disabled { opacity: 0.5; cursor: not-allowed; }
+.inCartBadge { display: inline-block; margin-top: 6px !important; padding: 2px 8px; border-radius: 999px; background: #3a2a22; color: #ffbf94 !important; font-weight: 800; }
+
+.backToMenu { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; padding: 0 14px; border: 1px solid #5d534d; border-radius: 10px; background: #2a2420; color: #fff; font-weight: 800; cursor: pointer; }

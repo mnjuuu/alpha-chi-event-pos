@@ -2,7 +2,7 @@ begin;
 -- Fixture: these scenarios were written around FOOD-001/002, which are now
 -- hidden from the lineup. Re-enable them inside this rolled-back test only.
 update public.menu_items set is_active = true where sku in ('FOOD-001', 'FOOD-002');
-select plan(28);
+select plan(32);
 
 select is((select count(*) from public.menu_items where category = 'SET' and coin_earn_per_unit = 3 and coin_redeem_cost = 3), 6::bigint, 'all six set menus earn three coins and cost three coins to redeem');
 select is((select count(*) from public.menu_items where category <> 'SET' and coin_redeem_cost is not null), 7::bigint, 'non-set redemption policies are unchanged');
@@ -111,6 +111,23 @@ select results_eq(
   array[true], 'ordinary menu orders remain valid without options'
 );
 select is((select option_snapshot from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-normal-food'), '{}'::jsonb, 'ordinary menu keeps an empty option snapshot');
+
+-- Same set, different options, one order: separate lines with their own snapshots and coins.
+select results_eq(
+  $$ select was_created from public.place_order('e2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
+    '[{"menu_item_id":"20000000-0000-4000-8000-000000000023","quantity":2,"options":{"chickenFlavor":"BASIC"}},
+      {"menu_item_id":"20000000-0000-4000-8000-000000000023","quantity":1,"options":{"chickenFlavor":"SOY"}}]'::jsonb, null, 'setopt-a-mixed') $$,
+  array[true], 'A set can be ordered as basic x2 and soy x1 in one order');
+select is((select string_agg((oi.option_snapshot ->> 'chickenFlavorLabel') || ' x' || oi.quantity, ', ' order by oi.quantity desc)
+  from public.order_items oi join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-mixed'),
+  '기본 x2, 간장 x1', 'each option keeps its own line and quantity');
+select is((select sum(ct.delta)::integer from public.coin_transactions ct join public.order_items oi on oi.id = ct.order_item_id
+  join public.orders o on o.id = oi.order_id where o.idempotency_key = 'setopt-a-mixed'), 9, 'three sets earn 9 coins across both lines');
+select throws_ok(
+  $$ select * from public.place_order('e2000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
+    '[{"menu_item_id":"20000000-0000-4000-8000-000000000023","quantity":1,"options":{"chickenFlavor":"SOY"}},
+      {"menu_item_id":"20000000-0000-4000-8000-000000000023","quantity":1,"options":{"chickenFlavor":"SOY"}}]'::jsonb, null, 'setopt-a-same-twice') $$,
+  '22023', 'duplicate menu item', 'identical menu and options on two lines is still rejected');
 
 reset role;
 select * from finish();

@@ -21,6 +21,28 @@ describe("order input validation", () => {
     });
   });
 
+  it("accepts the same menu on separate lines when the options differ", () => {
+    const parsed = parsePlaceOrderInput({
+      tableSessionId: SESSION_ID,
+      items: [
+        { menuItemId: MENU_ID, quantity: 2, options: { chickenFlavor: "BASIC" } },
+        { menuItemId: MENU_ID, quantity: 1, options: { chickenFlavor: "SOY" } },
+      ],
+      idempotencyKey: "order-request-options",
+    });
+    expect(parsed?.items).toHaveLength(2);
+    expect(
+      parsePlaceOrderInput({
+        tableSessionId: SESSION_ID,
+        items: [
+          { menuItemId: MENU_ID, quantity: 1, options: { chickenFlavor: "SOY" } },
+          { menuItemId: MENU_ID, quantity: 1, options: { chickenFlavor: "SOY" } },
+        ],
+        idempotencyKey: "order-request-options-dup",
+      }),
+    ).toBeNull();
+  });
+
   it("rejects duplicate menu rows and invalid quantities", () => {
     expect(
       parsePlaceOrderInput({

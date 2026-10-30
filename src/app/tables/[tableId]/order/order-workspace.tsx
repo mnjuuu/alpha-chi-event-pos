@@ -18,12 +18,13 @@ import {
 } from "@/lib/orders/model";
 import type { CancellationReasonCode } from "@/lib/orders/input";
 import { formatWon, type TableKind } from "@/lib/tables/model";
-import { missingOptionStep, optionSelectionComplete, optionSnapshotLabel, requiresOptions, type SetMenuOptions } from "@/lib/orders/options";
+import { cartLineKey, missingOptionStep, optionSelectionComplete, optionSnapshotLabel, requiresOptions, type SetMenuOptions } from "@/lib/orders/options";
 import { SetOptionFields } from "./set-option-fields";
 import { CoinPanel } from "./coin-panel";
 import styles from "./order.module.css";
 
-type Cart = Record<string, number>;
+/** One cart line per menu + option choice; equal choices merge their quantity. */
+type CartLine = { key: string; menuId: string; options?: SetMenuOptions; quantity: number };
 
 type WorkspaceProps = {
   tableSessionId: string;
@@ -57,16 +58,18 @@ const CANCELLATION_REASON_LABELS: Record<CancellationReasonCode, string> = {
 
 type MenuCardProps = {
   menu: MenuItem;
-  quantity: number;
+  inCart: number;
+  draftQuantity: number;
   disabled: boolean;
-  onChange: (menuId: string, delta: number) => void;
+  onDraftChange: (menuId: string, delta: number) => void;
+  onAdd: (menuId: string) => void;
   showCoinEarn: boolean;
   optionFields: ReactNode;
 };
 
-function MenuCard({ menu, quantity, disabled, onChange, showCoinEarn, optionFields }: MenuCardProps) {
+function MenuCard({ menu, inCart, draftQuantity, disabled, onDraftChange, onAdd, showCoinEarn, optionFields }: MenuCardProps) {
   return (
-    <article className={`${styles.menuCard} ${quantity > 0 ? styles.selectedMenu : ""}`}>
+    <article className={`${styles.menuCard} ${inCart > 0 ? styles.selectedMenu : ""}`}>
       <div>
         <span className={styles.categoryPill}>{CATEGORY_LABELS[menu.category]}</span>
         <h3>{menu.name}</h3>
@@ -77,26 +80,16 @@ function MenuCard({ menu, quantity, disabled, onChange, showCoinEarn, optionFiel
         ) : null}
         <strong>{formatWon(menu.price)}</strong>
         {showCoinEarn && menu.coinEarnPerUnit > 0 ? <small>적립 +{menu.coinEarnPerUnit}</small> : null}
+        {inCart > 0 ? <small className={styles.inCartBadge}>장바구니 {inCart}개</small> : null}
       </div>
-      {quantity > 0 || requiresOptions(menu.sku) ? optionFields : null}
-      <div className={styles.quantityControl} aria-label={`${menu.name} 수량`}>
-        <button
-          type="button"
-          aria-label={`${menu.name} 1개 줄이기`}
-          onClick={() => onChange(menu.id, -1)}
-          disabled={disabled || quantity === 0}
-        >
-          −
-        </button>
-        <output aria-live="polite">{quantity}</output>
-        <button
-          type="button"
-          aria-label={`${menu.name} 1개 늘리기`}
-          onClick={() => onChange(menu.id, 1)}
-          disabled={disabled || quantity >= 99}
-        >
-          +
-        </button>
+      {requiresOptions(menu.sku) ? optionFields : null}
+      <div className={styles.addRow}>
+        <div className={styles.quantityControl} aria-label={`${menu.name} 담을 수량`}>
+          <button type="button" aria-label={`${menu.name} 담을 수량 줄이기`} onClick={() => onDraftChange(menu.id, -1)} disabled={disabled || draftQuantity <= 1}>−</button>
+          <output aria-live="polite">{draftQuantity}</output>
+          <button type="button" aria-label={`${menu.name} 담을 수량 늘리기`} onClick={() => onDraftChange(menu.id, 1)} disabled={disabled || draftQuantity >= 99}>+</button>
+        </div>
+        <button type="button" className={styles.addButton} aria-label={`${menu.name} 담기`} onClick={() => onAdd(menu.id)} disabled={disabled}>담기</button>
       </div>
     </article>
   );
@@ -115,8 +108,10 @@ export function OrderWorkspace({
   const router = useRouter();
   const [category, setCategory] = useState<MenuCategoryFilter>("ALL");
   const [query, setQuery] = useState("");
-  const [cart, setCart] = useState<Cart>({});
+  const [cartLines, setCartLines] = useState<CartLine[]>([]);
+  // Per-card draft (options + quantity) before "담기"; reset after each add.
   const [selections, setSelections] = useState<Record<string, SetMenuOptions>>({});
+  const [draftQuantities, setDraftQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -124,6 +119,8 @@ export function OrderWorkspace({
   const [optionErrors, setOptionErrors] = useState<Record<string, boolean>>({});
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("MENU");
+  // Menu scroll position, kept while staff look at another tab (e.g. the cart).
+  const menuScrollY = useRef(0);
   const [cancelSelections, setCancelSelections] = useState<Record<string, number>>({});
   const [cancellationReason, setCancellationReason] = useState<CancellationReasonCode | "">("");
   const [cancellationDetail, setCancellationDetail] = useState("");
@@ -132,6 +129,18 @@ export function OrderWorkspace({
   const cancellationRetryKey = useRef<string | null>(null);
   const fulfillmentRetryKeys = useRef(new Map<string, string>());
   const menuById = new Map(menuItems.map((menu) => [menu.id, menu]));
+
+  useEffect(() => {
+    if (activeTab !== "MENU") return;
+    const frame = window.requestAnimationFrame(() => window.scrollTo(0, menuScrollY.current));
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab]);
+
+  function goToTab(tab: WorkspaceTab) {
+    if (activeTab === "MENU") menuScrollY.current = window.scrollY;
+    setActiveTab(tab);
+    if (tab !== "MENU") window.scrollTo(0, 0);
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -145,10 +154,12 @@ export function OrderWorkspace({
       (category === "ALL" || menu.category === category) &&
       (!normalizedQuery || menu.name.toLocaleLowerCase("ko-KR").includes(normalizedQuery)),
   );
-  const cartRows = menuItems.flatMap((menu) => {
-    const quantity = cart[menu.id] ?? 0;
-    return quantity > 0 ? [{ menu, quantity, options: selections[menu.id] }] : [];
+  const cartRows = cartLines.flatMap((line) => {
+    const menu = menuById.get(line.menuId);
+    return menu ? [{ ...line, menu }] : [];
   });
+  const inCartByMenu = new Map<string, number>();
+  for (const row of cartRows) inCartByMenu.set(row.menuId, (inCartByMenu.get(row.menuId) ?? 0) + row.quantity);
   const cartQuantity = cartRows.reduce((sum, row) => sum + row.quantity, 0);
   const cartTotal = cartRows.reduce((sum, row) => sum + row.menu.price * row.quantity, 0);
   const estimatedCoins =
@@ -167,31 +178,52 @@ export function OrderWorkspace({
   const cancellationAmount = selectedCancellationRows.reduce((sum, row) => sum + row.item.unitPrice * row.quantity, 0);
   const itemNameById = new Map(orders.flatMap((order) => order.items.map((item) => [item.id, item.name] as const)));
 
-  function changeQuantity(menuId: string, delta: number) {
+  function changeDraftQuantity(menuId: string, delta: number) {
+    setDraftQuantities((current) => ({ ...current, [menuId]: Math.max(1, Math.min(99, (current[menuId] ?? 1) + delta)) }));
+  }
+
+  function addToCart(menuId: string) {
     const menu = menuById.get(menuId);
-    if (delta > 0 && menu && !optionSelectionComplete(menu.sku, selections[menuId])) {
-      // Required options first: the menu is not added and the missing step is highlighted.
+    if (!menu) return;
+    const options = selections[menuId];
+    if (!optionSelectionComplete(menu.sku, options)) {
+      // Required options first: nothing is added and the missing step is highlighted.
       setOptionErrors((current) => ({ ...current, [menuId]: true }));
       return;
     }
-    if (delta > 0) setOrderCompleted(false);
+    const quantity = draftQuantities[menuId] ?? 1;
+    const key = cartLineKey(menuId, options);
     orderRetryKey.current = null;
-    setCart((current) => {
-      const nextQuantity = Math.max(0, Math.min(99, (current[menuId] ?? 0) + delta));
-      if (nextQuantity === 0) {
-        setSelections((options) => {
-          const { [menuId]: _removedOption, ...remaining } = options;
-          return remaining;
-        });
-        const { [menuId]: _removed, ...rest } = current;
-        return rest;
-      }
-      return { ...current, [menuId]: nextQuantity };
+    setOrderCompleted(false);
+    setCartLines((current) => {
+      const existing = current.find((line) => line.key === key);
+      if (existing) return current.map((line) => line.key === key ? { ...line, quantity: Math.min(99, line.quantity + quantity) } : line);
+      return [...current, { key, menuId, options, quantity }];
     });
+    // Stay on the menu with a fresh card so another option can be added right away.
+    setSelections(({ [menuId]: _used, ...rest }) => rest);
+    setDraftQuantities(({ [menuId]: _used, ...rest }) => rest);
+    setOptionErrors(({ [menuId]: _cleared, ...rest }) => rest);
+    setToast("장바구니에 담겼어요");
+  }
+
+  function changeCartLine(key: string, delta: number) {
+    orderRetryKey.current = null;
+    setCartLines((current) => current.flatMap((line) => {
+      if (line.key !== key) return [line];
+      const quantity = Math.max(0, Math.min(99, line.quantity + delta));
+      return quantity > 0 ? [{ ...line, quantity }] : [];
+    }));
+  }
+
+  function optionLabel(options: SetMenuOptions | undefined): string | null {
+    if (!options) return null;
+    if ("chickenFlavor" in options) return `치킨 맛: ${({ BASIC: "기본", SOY: "간장", SPICY: "양념" } as const)[options.chickenFlavor]}`;
+    const dessert = options.dessertMenuItemId ? menuById.get(options.dessertMenuItemId)?.name : undefined;
+    return `${options.dessertType === "SORBET" ? "샤베트류" : "빙수류"}${dessert ? `: ${dessert}` : ""}`;
   }
 
   function changeOptions(menuId: string, options: SetMenuOptions) {
-    orderRetryKey.current = null;
     setSelections((current) => ({ ...current, [menuId]: options }));
     const menu = menuById.get(menuId);
     if (menu && optionSelectionComplete(menu.sku, options)) {
@@ -214,7 +246,7 @@ export function OrderWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tableSessionId,
-          items: cartRows.map(({ menu, quantity, options }) => ({ menuItemId: menu.id, quantity, options })),
+          items: cartRows.map(({ menuId, quantity, options }) => ({ menuItemId: menuId, quantity, options })),
           notes,
           idempotencyKey: retryKey,
         }),
@@ -226,13 +258,14 @@ export function OrderWorkspace({
       }
 
       orderRetryKey.current = null;
-      setCart({});
+      setCartLines([]);
       setSelections({});
+      setDraftQuantities({});
       setNotes("");
       setOptionErrors({});
       setOrderCompleted(true);
       setToast(estimatedCoins > 0 ? `주문이 완료되었습니다. 코인 ${estimatedCoins}개 적립` : "주문이 완료되었습니다.");
-      setActiveTab("STATUS");
+      goToTab("STATUS");
       router.refresh();
     } catch {
       setMessage("네트워크 연결을 확인한 후 같은 주문을 다시 전송해 주세요.");
@@ -371,7 +404,7 @@ export function OrderWorkspace({
     <>
       <nav className={styles.workspaceTabs} aria-label="주문 작업 탭">
         {WORKSPACE_TABS.map((tab) => (
-          <button key={tab.value} type="button" aria-selected={activeTab === tab.value} role="tab" onClick={() => setActiveTab(tab.value)}>
+          <button key={tab.value} type="button" aria-selected={activeTab === tab.value} role="tab" onClick={() => goToTab(tab.value)}>
             {tab.label}{tab.value === "CART" && cartQuantity > 0 ? ` ${cartQuantity}` : ""}
           </button>
         ))}
@@ -386,11 +419,11 @@ export function OrderWorkspace({
             {MENU_CATEGORIES.map((item) => <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}>{CATEGORY_LABELS[item]}</button>)}
           </div>
           <div className={styles.menuGrid}>
-            {filteredMenus.map((menu) => <MenuCard key={menu.id} menu={menu} quantity={cart[menu.id] ?? 0} disabled={!canMutate || pendingAction !== null} onChange={changeQuantity} showCoinEarn={tableKind !== "MEETING"} optionFields={<SetOptionFields menu={menu} menuItems={menuItems} value={selections[menu.id]} disabled={!canMutate || pendingAction !== null} onChange={(options) => changeOptions(menu.id, options)} missingStep={optionErrors[menu.id] || (cart[menu.id] ?? 0) > 0 ? missingOptionStep(menu.sku, selections[menu.id]) : null} />} />)}
+            {filteredMenus.map((menu) => <MenuCard key={menu.id} menu={menu} inCart={inCartByMenu.get(menu.id) ?? 0} draftQuantity={draftQuantities[menu.id] ?? 1} disabled={!canMutate || pendingAction !== null} onDraftChange={changeDraftQuantity} onAdd={addToCart} showCoinEarn={tableKind !== "MEETING"} optionFields={<SetOptionFields menu={menu} menuItems={menuItems} value={selections[menu.id]} disabled={!canMutate || pendingAction !== null} onChange={(options) => changeOptions(menu.id, options)} missingStep={optionErrors[menu.id] ? missingOptionStep(menu.sku, selections[menu.id]) : null} />} />)}
           </div>
           {filteredMenus.length === 0 ? <p className={styles.emptyState}>검색 결과가 없습니다.</p> : null}
           <div className={styles.cartDock}>
-            <button className={styles.cartShortcut} type="button" onClick={() => setActiveTab("CART")}>
+            <button className={styles.cartShortcut} type="button" onClick={() => goToTab("CART")}>
               <span>장바구니 확인</span>
               <span>{cartQuantity}개 · {formatWon(cartTotal)}</span>
             </button>
@@ -400,10 +433,11 @@ export function OrderWorkspace({
 
       {activeTab === "CART" ? (
         <section className={styles.cart} aria-labelledby="cart-title">
+          <button type="button" className={styles.backToMenu} onClick={() => goToTab("MENU")} aria-label="메뉴 화면으로 돌아가기">← 메뉴 더 담기</button>
           <h2 id="cart-title">장바구니 <span>{cartQuantity}</span></h2>
-          {cartRows.length === 0 ? <p className={styles.emptyState}>메뉴 선택 탭에서 메뉴를 추가하세요.</p> : <ul className={styles.cartList}>{cartRows.map(({ menu, quantity, options }) => (
-            <li key={menu.id}><span><strong>{menu.name}</strong><small>{optionSelectionComplete(menu.sku, options) ? optionSnapshotLabel(options) : "필수 옵션을 선택하세요"}</small></span>
-              <div className={styles.cartRowActions}><div className={styles.quantityControl}><button type="button" onClick={() => changeQuantity(menu.id, -1)}>−</button><output>{quantity}</output><button type="button" onClick={() => changeQuantity(menu.id, 1)}>+</button></div><strong>{formatWon(menu.price * quantity)}</strong></div>
+          {cartRows.length === 0 ? <p className={styles.emptyState}>메뉴 선택 탭에서 메뉴를 추가하세요.</p> : <ul className={styles.cartList}>{cartRows.map(({ key, menu, quantity, options }) => (
+            <li key={key}><span><strong>{menu.name}</strong>{optionLabel(options) ? <small>{optionLabel(options)}</small> : null}</span>
+              <div className={styles.cartRowActions}><div className={styles.quantityControl}><button type="button" aria-label={`${menu.name} ${optionLabel(options) ?? ""} 1개 빼기`} onClick={() => changeCartLine(key, -1)}>−</button><output>{quantity}</output><button type="button" aria-label={`${menu.name} ${optionLabel(options) ?? ""} 1개 더하기`} onClick={() => changeCartLine(key, 1)}>+</button></div><strong>{formatWon(menu.price * quantity)}</strong></div>
             </li>))}</ul>}
           <dl className={styles.cartSummary}><div><dt>총 주문 금액</dt><dd>{formatWon(cartTotal)}</dd></div><div><dt>이번 주문 적립</dt><dd>{estimatedCoins}개</dd></div></dl>
           <form onSubmit={submitOrder}><label className={styles.notesLabel}>요청사항<textarea value={notes} maxLength={500} onChange={(event) => { orderRetryKey.current = null; setNotes(event.target.value); }} placeholder="예: 덜 맵게 해주세요" /></label>
@@ -418,8 +452,8 @@ export function OrderWorkspace({
         {orderCompleted ? <section className={styles.orderComplete} aria-live="polite">
           <div><strong>주문이 완료되었습니다</strong><span>장바구니는 비워졌습니다.</span></div>
           <div className={styles.orderCompleteActions}>
-            <Link href="/tables" className={styles.homeButton} onClick={() => { setCart({}); setSelections({}); setNotes(""); }}>홈으로</Link>
-            <button type="button" onClick={() => { setOrderCompleted(false); setActiveTab("MENU"); }}>추가 주문</button>
+            <Link href="/tables" className={styles.homeButton} onClick={() => { setCartLines([]); setSelections({}); setDraftQuantities({}); setNotes(""); }}>홈으로</Link>
+            <button type="button" onClick={() => { setOrderCompleted(false); goToTab("MENU"); }}>추가 주문</button>
           </div>
         </section> : null}
         <section className={styles.cancellationPanel} aria-labelledby="history-title">

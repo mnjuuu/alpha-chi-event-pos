@@ -41,6 +41,18 @@ export function optionSelectionComplete(sku: string, options: SetMenuOptions | u
   return true;
 }
 
+/** Stable identity of an option choice; equal choices give equal keys. */
+export function optionsKey(options: SetMenuOptions | undefined): string {
+  if (!options) return "";
+  if ("chickenFlavor" in options) return `chicken:${options.chickenFlavor}`;
+  return `dessert:${options.dessertType}:${options.dessertMenuItemId ?? ""}`;
+}
+
+/** Cart line identity: same menu with the same options merges, otherwise separate lines. */
+export function cartLineKey(menuItemId: string, options: SetMenuOptions | undefined): string {
+  return `${menuItemId}|${optionsKey(options)}`;
+}
+
 export type MissingOptionStep = "CHICKEN_FLAVOR" | "DESSERT_TYPE" | "DESSERT_ITEM";
 
 /** Which required option is still missing, or null when nothing is. */

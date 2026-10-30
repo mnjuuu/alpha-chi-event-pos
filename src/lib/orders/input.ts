@@ -1,4 +1,4 @@
-import { parseSetMenuOptions, type SetMenuOptions } from "./options";
+import { cartLineKey, parseSetMenuOptions, type SetMenuOptions } from "./options";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -70,10 +70,12 @@ export function parsePlaceOrderInput(value: unknown): PlaceOrderInput | null {
     if (!Number.isInteger(rawItem.quantity) || Number(rawItem.quantity) < 1 || Number(rawItem.quantity) > 99) {
       return null;
     }
-    if (seen.has(rawItem.menuItemId)) return null;
     const options = parseSetMenuOptions(rawItem.options);
     if (options === null) return null;
-    seen.add(rawItem.menuItemId);
+    // The same menu may repeat with different options; identical lines are rejected.
+    const key = cartLineKey(rawItem.menuItemId, options);
+    if (seen.has(key)) return null;
+    seen.add(key);
     items.push({ menuItemId: rawItem.menuItemId, quantity: Number(rawItem.quantity), ...(options ? { options } : {}) });
   }
 
