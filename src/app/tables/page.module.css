@@ -460,6 +460,21 @@
   text-decoration: none;
 }
 
+.secondaryButton {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid #6a5d55;
+  border-radius: 12px;
+  background: transparent;
+  color: #e9ddd3;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.secondaryButton:disabled { opacity: 0.6; cursor: default; }
+
 .errorMessage {
   margin-bottom: 0;
   color: #ffd2cb;

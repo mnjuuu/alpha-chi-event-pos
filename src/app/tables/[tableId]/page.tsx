@@ -5,6 +5,7 @@ import { STATUS_META, formatReservationTime, formatWon, tableDisplayName } from 
 import { getTableOverviewByCode } from "@/lib/tables/overview";
 import { StartSessionButton } from "./start-session-button";
 import { CheckoutStartButton } from "./checkout-start-button";
+import { CancelCheckoutButton, CancelSeatingButton } from "./session-actions";
 import styles from "../page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -61,9 +62,27 @@ export default async function TableDetailPage({ params }: { params: Promise<{ ta
               {table.activeSessionStatus === "CHECKOUT_PENDING" ? "주문 내역 확인" : "주문하기 · 추가 주문"}
             </Link>
             {table.activeSessionStatus === "CHECKOUT_PENDING" ? (
-              <Link className={styles.primaryButton} href={`/tables/${table.code}/checkout`}>결제 화면으로</Link>
+              <>
+                <Link className={styles.primaryButton} href={`/tables/${table.code}/checkout`}>결제 화면으로</Link>
+                {table.kind === "GENERAL" ? (
+                  <CancelCheckoutButton
+                    tableSessionId={table.activeSessionId}
+                    href={`/tables/${table.code}`}
+                    className={styles.secondaryButton}
+                    errorClassName={styles.errorMessage}
+                  />
+                ) : null}
+              </>
             ) : table.kind === "MEETING" || table.unpaidAmount > 0 ? (
               <CheckoutStartButton tableSessionId={table.activeSessionId} tableCode={table.code} tableKind={table.kind} />
+            ) : null}
+            {table.kind === "GENERAL" && table.activeSessionStatus === "OPEN" && table.unpaidAmount === 0 ? (
+              <CancelSeatingButton
+                tableSessionId={table.activeSessionId}
+                tableName={tableDisplayName(table.label)}
+                className={styles.secondaryButton}
+                errorClassName={styles.errorMessage}
+              />
             ) : null}
           </div>
         ) : table.kind === "MEETING" ? (

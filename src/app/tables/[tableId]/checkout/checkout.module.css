@@ -4,6 +4,8 @@
 .header h1 { margin: 5px 0; font-size: clamp(30px, 6vw, 44px); }
 .header p:not(.eyebrow) { color: #c8bdb3; }
 .backLink { display: inline-block; margin-bottom: 18px; color: #c8bdb3; text-decoration: none; }
+.backButton { display: block; margin-bottom: 18px; padding: 10px 14px; border: 1px solid #6a5d55; border-radius: 10px; background: transparent; color: #e9ddd3; font: inherit; font-weight: 800; cursor: pointer; }
+.backButton:disabled { opacity: .6; }
 .eyebrow { margin: 0; color: #ff9a5d; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 .grid { display: grid; gap: 14px; }
 .card { padding: clamp(18px, 4vw, 28px); border: 1px solid #3d3733; border-radius: 18px; background: #181614; }
