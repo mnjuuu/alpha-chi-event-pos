@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   STATUS_META,
+  formatCompactWon,
+  formatElapsedTime,
   formatReservationTime,
   formatWon,
   type TableOverview,
@@ -25,17 +27,30 @@ function matchesZone(table: TableOverview, zone: string) {
   return table.zone === zone;
 }
 
-function TableContents({ table }: { table: TableOverview }) {
+function TableContents({ table, nowMs, compact = false }: { table: TableOverview; nowMs: number; compact?: boolean }) {
   const status = STATUS_META[table.displayStatus];
   const reservation = formatReservationTime(table.nextReservationAt);
+  const inUse = table.activeSessionId !== null;
+  const elapsed = inUse ? formatElapsedTime(table.openedAt, nowMs) : "-";
+  const amount = inUse ? (compact ? formatCompactWon(table.unpaidAmount) : formatWon(table.unpaidAmount)) : "-";
+  const coins = inUse ? (compact ? `${table.coinBalance}C` : `코인 ${table.coinBalance}`) : "-";
 
   return (
     <>
-      <span className={styles.tableCode}>{table.label}</span>
-      <span className={styles.tableStatus}>
-        <span aria-hidden="true">{status.symbol}</span> {status.label}
+      <span className={styles.tableHeading}>
+        <span className={styles.tableCode}>{table.label}</span>
+        {table.sessionRound !== null ? <span className={styles.sessionRound}>{table.sessionRound}회차</span> : null}
       </span>
-      <span className={styles.tableAmount}>{formatWon(table.unpaidAmount)}</span>
+      <span className={styles.tableRuntime}>
+        <span className={styles.tableStatus}>
+          <span aria-hidden="true">{status.symbol}</span> {status.label}
+        </span>
+        <span className={styles.tableElapsed}>{elapsed}</span>
+      </span>
+      <span className={styles.tableMetrics}>
+        <span className={styles.tableAmount}>{amount}</span>
+        <span className={styles.tableCoins}>{coins}</span>
+      </span>
       {table.kind === "MEETING" && reservation && (
         <span className={styles.reservationTime}>{reservation}</span>
       )}
@@ -43,10 +58,16 @@ function TableContents({ table }: { table: TableOverview }) {
   );
 }
 
-export function TableMap({ tables }: { tables: TableOverview[] }) {
+export function TableMap({ tables, renderedAt }: { tables: TableOverview[]; renderedAt: string }) {
   const [view, setView] = useState<"map" | "list">("map");
   const [zone, setZone] = useState("ALL");
+  const [nowMs, setNowMs] = useState(() => new Date(renderedAt).getTime());
   const visibleTables = tables.filter((table) => matchesZone(table, zone));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <>
@@ -97,9 +118,9 @@ export function TableMap({ tables }: { tables: TableOverview[] }) {
                     table.kind === "MEETING" ? styles.meetingTable : ""
                   } ${selected ? "" : styles.dimmed}`}
                   style={position}
-                  aria-label={`${table.label}, ${STATUS_META[table.displayStatus].label}, 미결제 ${formatWon(table.unpaidAmount)}`}
+                  aria-label={`${table.label}, ${table.sessionRound !== null ? `${table.sessionRound}회차, ` : ""}${STATUS_META[table.displayStatus].label}, 경과 ${table.activeSessionId ? formatElapsedTime(table.openedAt, nowMs) : "없음"}, 미결제 ${table.activeSessionId ? formatWon(table.unpaidAmount) : "없음"}, 코인 ${table.activeSessionId ? `${table.coinBalance}개` : "없음"}`}
                 >
-                  <TableContents table={table} />
+                  <TableContents table={table} nowMs={nowMs} compact />
                 </Link>
               );
             })}
@@ -113,7 +134,7 @@ export function TableMap({ tables }: { tables: TableOverview[] }) {
               href={`/tables/${table.code}`}
               className={`${styles.listTable} ${styles[table.displayStatus.toLowerCase()]}`}
             >
-              <TableContents table={table} />
+              <TableContents table={table} nowMs={nowMs} />
               <span className={styles.capacity}>{table.capacity}인석</span>
             </Link>
           ))}

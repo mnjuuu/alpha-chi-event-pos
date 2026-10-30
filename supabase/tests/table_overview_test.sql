@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(13);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -22,17 +22,33 @@ values (
   now() + interval '8 hours'
 );
 
-insert into public.table_sessions(id, physical_table_id, opened_by_staff_id)
+insert into public.table_sessions(id, physical_table_id, status, opened_at, closed_at, opened_by_staff_id, closed_by_staff_id)
 values
+  (
+    '95000000-0000-4000-8000-000000000000',
+    '10000000-0000-4000-8000-000000000001',
+    'CLOSED', now() - interval '2 hours', now() - interval '1 hour',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001'
+  ),
+  (
+    '95000000-0000-4000-8000-000000000009',
+    '10000000-0000-4000-8000-000000000001',
+    'CANCELLED', now() - interval '90 minutes', now() - interval '80 minutes',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000001'
+  ),
   (
     '95000000-0000-4000-8000-000000000001',
     '10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000001'
+    'OPEN', now(), null,
+    '00000000-0000-4000-8000-000000000001', null
   ),
   (
     '95000000-0000-4000-8000-000000000002',
     '10000000-0000-4000-8000-000000000002',
-    '00000000-0000-4000-8000-000000000001'
+    'OPEN', now(), null,
+    '00000000-0000-4000-8000-000000000001', null
   );
 
 update public.table_sessions
@@ -63,6 +79,13 @@ values (
   '96000000-0000-4000-8000-000000000001',
   '20000000-0000-4000-8000-000000000029',
   '소주', 5000, 2, 'PAID'
+);
+
+insert into public.coin_transactions(
+  table_session_id, transaction_type, delta, reason, idempotency_key, created_by_staff_id
+) values (
+  '95000000-0000-4000-8000-000000000001', 'ADJUST', 7, '배치도 코인 표시 검증',
+  'phase3-overview-coins', '00000000-0000-4000-8000-000000000001'
 );
 
 select ok(
@@ -105,6 +128,16 @@ select is(
   'overview calculates only the table unpaid summary'
 );
 select is(
+  (select coin_balance from public.table_overview where code = 'D01'),
+  7,
+  'overview returns the active session coin ledger balance'
+);
+select is(
+  (select session_round from public.table_overview where code = 'D01'),
+  2,
+  'round counts started non-cancelled table sessions and excludes cancelled sessions'
+);
+select is(
   (select display_status from public.table_overview where code = 'D02'),
   'CHECKOUT_PENDING'::text,
   'checkout-pending sessions have precedence in the summary'
@@ -113,6 +146,16 @@ select is(
   (select display_status from public.table_overview where code = 'M02'),
   'RESERVED'::text,
   'the next active meeting reservation is shown as reserved'
+);
+select is(
+  (select coin_balance from public.table_overview where code = 'D03'),
+  0,
+  'an empty table has a zero coin balance'
+);
+select is(
+  (select session_round from public.table_overview where code = 'D03'),
+  null,
+  'an empty table has no active session round'
 );
 
 reset role;

@@ -19,6 +19,8 @@ export type TableOverview = {
   activeSessionStatus: "OPEN" | "CHECKOUT_PENDING" | null;
   openedAt: string | null;
   unpaidAmount: number;
+  coinBalance: number;
+  sessionRound: number | null;
   nextReservationId: string | null;
   nextReservationAt: string | null;
   displayStatus: TableDisplayStatus;
@@ -40,6 +42,8 @@ export type TableOverviewRow = {
   active_session_status: "OPEN" | "CHECKOUT_PENDING" | null;
   opened_at: string | null;
   unpaid_amount: number;
+  coin_balance: number;
+  session_round: number | null;
   next_reservation_id: string | null;
   next_reservation_at: string | null;
   display_status: string;
@@ -70,6 +74,8 @@ export function mapTableOverview(row: TableOverviewRow): TableOverview {
     activeSessionStatus: row.active_session_status,
     openedAt: row.opened_at,
     unpaidAmount: row.unpaid_amount,
+    coinBalance: row.coin_balance,
+    sessionRound: row.session_round,
     nextReservationId: row.next_reservation_id,
     nextReservationAt: row.next_reservation_at,
     displayStatus: row.display_status,
@@ -95,6 +101,20 @@ const reservationFormatter = new Intl.DateTimeFormat("ko-KR", {
 
 export function formatWon(amount: number): string {
   return `${wonFormatter.format(amount)}원`;
+}
+
+export function formatCompactWon(amount: number): string {
+  return `₩${wonFormatter.format(amount)}`;
+}
+
+export function formatElapsedTime(openedAt: string | null, nowMs: number): string {
+  if (!openedAt) return "-";
+  const openedAtMs = new Date(openedAt).getTime();
+  if (!Number.isFinite(openedAtMs)) return "-";
+  const totalMinutes = Math.max(0, Math.floor((nowMs - openedAtMs) / 60_000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 export function formatReservationTime(value: string | null): string | null {

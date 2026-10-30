@@ -41,7 +41,7 @@ export default async function TablesPage() {
         ))}
       </section>
 
-      <TableMap tables={tables} />
+      <TableMap tables={tables} renderedAt={new Date().toISOString()} />
     </main>
   );
 }
